@@ -14,9 +14,10 @@ Run one FastAPI process on the hub behind Tailscale Serve. Pre-enrolled devices 
 flowchart LR
     Node[Node daemon] -->|HTTPS or WSS on tailnet| Serve[Tailscale Serve]
     Owner[Owner client] -->|HTTPS on tailnet| Serve
-    Serve -->|host loopback 8000| Hub[FastAPI hub]
+    Serve -->|host loopback 8000| Edge[edge-net bridge]
+    Edge --> Hub[FastAPI hub]
     Hub -->|asyncpg transaction| PG[(PostgreSQL 16)]
-    subgraph Internal Compose network
+    subgraph hub-net [Internal Compose bridge]
         Hub
         PG
         Q[Qdrant]
@@ -24,7 +25,7 @@ flowchart LR
     end
 ```
 
-Qdrant and Ollama are internal services reserved for later retrieval and inference work. This milestone proves identity and presence without downloading weights or indexing personal files. Ollama is included here because the requested deployment topology names it. Selection and benchmarking of the eventual inference runtime are separate decisions.
+Only the hub joins edge-net so Docker Desktop can publish the loopback port. PostgreSQL, Qdrant and Ollama attach exclusively to internal hub-net and publish no ports. Temporary enrollment containers join hub-net. Docker Desktop Engine 27.0.3 suppresses host port publication when the hub joins only an internal bridge. Qdrant and Ollama are internal services reserved for later retrieval and inference work. This milestone proves identity and presence without downloading weights or indexing personal files. Ollama is included here because the requested deployment topology names it. Selection and benchmarking of the eventual inference runtime are separate decisions.
 
 ## Alternatives and consequences
 

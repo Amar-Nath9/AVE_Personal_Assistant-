@@ -124,14 +124,14 @@ Append-only protects against runtime mutations. The database administrator retai
 
 ## Compose deployment contract
 
-One Linux host, one user-defined network core (driver bridge, internal: true), four services attached exclusively to core. Named volumes survive service restarts. Pull images during deployment and record resolved digests in the lock/release notes before testing.
+Use two Compose bridges. Internal hub-net carries PostgreSQL, Qdrant, Ollama, hub-api and temporary enrollment containers. Non-internal edge-net carries only hub-api so Docker Desktop 27.0.3 publishes its loopback port. Named volumes survive service restarts. Qdrant and Ollama use immutable digests in compose.yaml.
 
 | Service | Image/build and storage | Network and startup |
 |---|---|---|
 | postgres | postgres:16-alpine; pgdata:/var/lib/postgresql/data | 5432 internal; POSTGRES_DB=ave, POSTGRES_PASSWORD_FILE via secret; pg_isready -U postgres -d ave every 5s, timeout 3s, retries 12 |
 | qdrant | qdrant/qdrant at release-tested digest; qdrant_data:/qdrant/storage | 6333/6334 internal, zero published ports |
 | ollama | ollama/ollama at release-tested digest; ollama_data:/root/.ollama | 11434 internal, zero published ports; start empty |
-| hub-api | Build context repo root, hub/Dockerfile; locked uv environment, non-root user, read-only root, tmpfs /tmp | Only publish 127.0.0.1:8000:8000; uvicorn ave_hub.app:create_app --factory --host 0.0.0.0 --port 8000 --workers 1; depends on healthy postgres |
+| hub-api | Build context repo root, hub/Dockerfile; locked uv environment, non-root user, read-only root, tmpfs /tmp | Join hub-net and edge-net. Only publish 127.0.0.1:8000:8000; uvicorn ave_hub.app:create_app --factory --host 0.0.0.0 --port 8000 --workers 1; depends on healthy postgres |
 
 Host Serve maps private HTTPS 443 to http://127.0.0.1:8000. Apply tailnet grants for owner access. Bootstrap DB role/schema before starting hub-api; mount runtime DSN and public key read-only as secrets. Verify actual loopback publication on the deployment engine. Keep LAN/public access closed. [Compose network semantics](https://docs.docker.com/reference/compose-file/networks/)
 
@@ -154,6 +154,6 @@ Run `uv run --package ave-evals pytest -q evals/tests -m "not deployment"` on ea
 | test_ws.py · test_upgrade[ok,bad_jwt,replay], test_frame[ok,binary,oversize,bad_json,stale_ts,duplicate_nonce,wrong_device], test_expiry[idle_expired,revoked] | 101/401/409 before frames; ack or specified close code; expiry and revocation stop subsequent frames. |
 | test_ws.py · test_disconnect[clean,transport_loss,sleep_then_close], test_reconnect[old_close,old_frame], test_sweep[44,45,299,300,repeat,restart] | Current connection clears once; sleep survives close; old socket cannot mutate replacement; online/sleep deadlines trigger exactly one expiry audit. |
 | test_store.py · test_audit_append_only[update,delete,truncate], test_rollback_on_audit_failure, test_nonce_cleanup | Runtime mutation denied; failed transaction leaves original presence and no consumed nonce; unexpired nonce retained. |
-| test_deploy.py · test_private_ports, test_real_node_round_trip, test_hub_restart_recovery | Only loopback hub port published; real Serve-authenticated connection and heartbeat appear in owner listing; orphaned connection ages offline. |
+| test_deploy.py · test_private_ports, test_real_node_round_trip, test_hub_restart_recovery | Check both bridges, service membership, image pins and the single loopback publication; real Serve-authenticated connection and heartbeat appear in owner listing; orphaned connection ages offline. |
 
 Handoff after each phase: record commands, observed results, remaining failures and next phase in the external engineering notes. These are planned acceptance tests; implementation evidence begins in Phase 1.

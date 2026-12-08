@@ -1,0 +1,57 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: ave
+      POSTGRES_PASSWORD_FILE: /run/secrets/postgres_password
+    secrets: [postgres_password]
+    volumes: [pgdata:/var/lib/postgresql/data]
+    networks: [hub-net]
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "postgres", "-d", "ave"]
+      interval: 5s
+      timeout: 3s
+      retries: 12
+  qdrant:
+    image: qdrant/qdrant@sha256:688a2aad51c5d5321b475f797ba54d706c712988b80a20d4a56bc70b321f3649
+    volumes: [qdrant_data:/qdrant/storage]
+    networks: [hub-net]
+  ollama:
+    image: ollama/ollama@sha256:8079c3b9ed3c128e1eb2f5f59157f5ad895b7050eb8a9fcd4c06f496b282c3fd
+    volumes: [ollama_data:/root/.ollama]
+    networks: [hub-net]
+  hub-api:
+    build:
+      context: .
+      dockerfile: hub/Dockerfile
+    environment:
+      AVE_OWNER_LOGIN: ${AVE_OWNER_LOGIN:-}
+      AVE_DATABASE_DSN_FILE: /run/secrets/runtime_dsn
+      AVE_PUBLIC_KEY_FILE: /run/secrets/public_key
+    secrets: [runtime_dsn, public_key]
+    depends_on:
+      postgres:
+        condition: service_healthy
+    networks: [hub-net, edge-net]
+    ports: ["127.0.0.1:8000:8000"]
+    read_only: true
+    tmpfs: [/tmp]
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+volumes:
+  pgdata:
+  qdrant_data:
+  ollama_data:
+networks:
+  hub-net:
+    driver: bridge
+    internal: true
+  edge-net:
+    driver: bridge
+secrets:
+  postgres_password:
+    file: ${AVE_POSTGRES_PASSWORD_FILE:-../secrets/postgres-password}
+  runtime_dsn:
+    file: ${AVE_RUNTIME_DSN_FILE:-../secrets/runtime-dsn}
+  public_key:
+    file: ${AVE_PUBLIC_KEY_FILE:-../secrets/ave-public.pem}

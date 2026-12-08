@@ -1,0 +1,15 @@
+[project]
+name = "ave-hub"
+version = "0.1.0"
+requires-python = ">=3.12,<3.13"
+dependencies = ["ave-shared","fastapi>=0.115,<1","uvicorn[standard]>=0.30,<1","asyncpg>=0.30,<1","PyJWT[crypto]>=2.10,<3"]
+
+[build-system]
+requires = ["hatchling>=1.25,<2"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/ave_hub"]
+
+[tool.uv.sources]
+ave-shared = {workspace = true}
