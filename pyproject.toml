@@ -1,0 +1,21 @@
+[project]
+name = "ave-workspace"
+version = "0.1.0"
+requires-python = ">=3.12,<3.13"
+
+[dependency-groups]
+dev = ["ave-evals"]
+
+[tool.uv]
+package = false
+
+[tool.uv.sources]
+ave-evals = {workspace = true}
+
+[tool.uv.workspace]
+members = ["shared", "hub", "node-daemon", "evals"]
+
+[tool.pytest.ini_options]
+testpaths = ["evals/tests"]
+asyncio_mode = "auto"
+markers = ["deployment: Compose or live tailnet acceptance"]

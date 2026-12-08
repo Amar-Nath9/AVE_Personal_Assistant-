@@ -1,0 +1,13 @@
+[project]
+name = "ave-evals"
+version = "0.1.0"
+requires-python = ">=3.12,<3.13"
+dependencies = ["ave-shared","ave-hub","ave-node","pytest>=8,<9","pytest-asyncio>=1,<2","httpx>=0.28,<1","asgi-lifespan>=2,<3","websockets>=15,<16","asyncpg>=0.30,<1","PyJWT[crypto]>=2.10,<3"]
+
+[tool.uv]
+package = false
+
+[tool.uv.sources]
+ave-shared = {workspace = true}
+ave-hub = {workspace = true}
+ave-node = {workspace = true}
