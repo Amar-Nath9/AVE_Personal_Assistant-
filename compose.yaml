@@ -25,11 +25,17 @@ services:
       context: .
       dockerfile: hub/Dockerfile
     environment:
+      AVE_QDRANT_URL: http://qdrant:6333
+      AVE_MODEL_DIR: /models
       AVE_OWNER_LOGIN: ${AVE_OWNER_LOGIN:-}
       AVE_DATABASE_DSN_FILE: /run/secrets/runtime_dsn
       AVE_PUBLIC_KEY_FILE: /run/secrets/public_key
     secrets: [runtime_dsn, public_key]
+    volumes:
+      - ${AVE_MODEL_DIR:-../models}:/models:ro
     depends_on:
+      qdrant:
+        condition: service_started
       postgres:
         condition: service_healthy
     networks: [hub-net, edge-net]

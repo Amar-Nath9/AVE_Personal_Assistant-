@@ -1,0 +1,23 @@
+{
+  "profile": "bge384-bm25-en-v1",
+  "fastembed": "0.7.4",
+  "dense": {
+    "model": "BAAI/bge-small-en-v1.5",
+    "repository": "Qdrant/bge-small-en-v1.5-onnx-Q",
+    "revision": "aa8f8b060edb00e03bfdd08813a2949946c8ba55",
+    "files": {
+      "config.json": "git:0d7726d0cdccb62ee17c03bd1595cff07199b8f8",
+      "model_optimized.onnx": "sha256:51f1bd0addd6e859e42c2c8021a5e5461385bb676a649f4b269aa445449f2431",
+      "special_tokens_map.json": "git:9bbecc17cabbcbd3112c14d6982b51403b264bfa",
+      "tokenizer.json": "git:688882a79f44442ddc1f60d70334a7ff5df0fb47",
+      "tokenizer_config.json": "git:75305659f7795d4549f0e23688b52fa20a32f925"
+    }
+  },
+  "bm25": {
+    "model": "Qdrant/bm25",
+    "settings": {"language": "english", "k": 1.2, "b": 0.75, "avg_len": 256.0},
+    "repository": "Qdrant/bm25",
+    "revision": "22b8d2af71a76161e18dd432d2cee0eefa66e412",
+    "files": {"english.txt": "git:1280aa3b08d64b846272b2d23314377200db36e9"}
+  }
+}

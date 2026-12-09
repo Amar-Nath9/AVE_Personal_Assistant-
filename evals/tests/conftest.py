@@ -70,3 +70,13 @@ def heartbeat(env, **changes):
 async def client(env):
     async with httpx.AsyncClient(transport=httpx.ASGITransport(app=env[0]), base_url="http://test") as client:
         yield client
+
+@pytest.fixture
+async def knowledge_env(env):
+    _, db, _, _, device = env
+    await db.execute(DDL.with_name("002_knowledge.sql").read_text(encoding="utf-8"))
+    await db.execute(
+        "UPDATE devices SET scopes=scopes || ARRAY['sync:write','knowledge:read']::text[] WHERE device_id=$1",
+        device,
+    )
+    return env

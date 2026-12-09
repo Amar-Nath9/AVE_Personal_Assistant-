@@ -2,7 +2,7 @@
 name = "ave-node"
 version = "0.1.0"
 requires-python = ">=3.12,<3.13"
-dependencies = ["ave-shared","httpx>=0.28,<1","websockets>=15,<16"]
+dependencies = ["ave-shared","httpx>=0.28,<1","websockets>=15,<16","watchdog>=6,<7","PyMuPDF>=1.26.7,<1.27","python-docx>=1.2,<2","fastembed>=0.7.3,<0.8"]
 
 [build-system]
 requires = ["hatchling>=1.25,<2"]
