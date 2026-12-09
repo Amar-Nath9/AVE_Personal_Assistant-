@@ -24,9 +24,15 @@ services:
     build:
       context: .
       dockerfile: hub/Dockerfile
+      args:
+        AVE_WITH_VOICE: "${AVE_WITH_VOICE:-0}"
     environment:
       AVE_QDRANT_URL: http://qdrant:6333
       AVE_MODEL_DIR: /models
+      AVE_CHAT_MODEL: "${AVE_CHAT_MODEL:-}"
+      AVE_VOICE_ENABLED: "${AVE_VOICE_ENABLED:-false}"
+      AVE_PREVIEW_ENABLED: "${AVE_PREVIEW_ENABLED:-false}"
+      AVE_SPEECH_DIR: /models/speech
       AVE_OWNER_LOGIN: ${AVE_OWNER_LOGIN:-}
       AVE_DATABASE_DSN_FILE: /run/secrets/runtime_dsn
       AVE_PUBLIC_KEY_FILE: /run/secrets/public_key

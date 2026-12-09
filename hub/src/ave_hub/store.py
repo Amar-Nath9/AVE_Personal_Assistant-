@@ -36,6 +36,15 @@ class Store:
                 raise Rejected(409, "replay")
             yield conn, device
 
+    async def check_client(self, identity, scopes, conn):
+        identity.check_token(int(self.clock()))
+        claims = identity.claims
+        row = await conn.fetchrow("SELECT * FROM devices WHERE device_id=$1", claims.sub)
+        if (not row or row["revoked"] or row["login"] != claims.login
+                or not scopes.issubset(claims.scopes) or not scopes.issubset(row["scopes"])):
+            raise Rejected(403, "forbidden")
+        return row
+
     @staticmethod
     async def audit(conn, device_id, event, status, request_id=None):
         await conn.execute(

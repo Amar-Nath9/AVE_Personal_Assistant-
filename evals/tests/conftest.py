@@ -80,3 +80,14 @@ async def knowledge_env(env):
         device,
     )
     return env
+
+
+@pytest.fixture
+async def client_env(knowledge_env):
+    _, db, _, _, device = knowledge_env
+    await db.execute(DDL.with_name("003_client_approvals.sql").read_text())
+    await db.execute("""
+        UPDATE devices SET scopes=scopes || ARRAY['client:chat','client:voice','approvals:write','approvals:preview']
+        WHERE device_id=$1
+        """, device)
+    return knowledge_env

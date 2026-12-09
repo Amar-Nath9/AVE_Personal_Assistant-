@@ -1,0 +1,736 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$defs": {
+    "ApprovalDecision": {
+      "additionalProperties": false,
+      "properties": {
+        "approval_id": {
+          "format": "uuid",
+          "title": "Approval Id",
+          "type": "string"
+        },
+        "job_id": {
+          "format": "uuid",
+          "title": "Job Id",
+          "type": "string"
+        },
+        "target_device_id": {
+          "format": "uuid",
+          "title": "Target Device Id",
+          "type": "string"
+        },
+        "approver_device_id": {
+          "format": "uuid",
+          "title": "Approver Device Id",
+          "type": "string"
+        },
+        "action_sha256": {
+          "pattern": "^[0-9a-f]{64}$",
+          "title": "Action Sha256",
+          "type": "string"
+        },
+        "decision_id": {
+          "format": "uuid",
+          "title": "Decision Id",
+          "type": "string"
+        },
+        "decision": {
+          "enum": [
+            "approve",
+            "deny"
+          ],
+          "title": "Decision",
+          "type": "string"
+        }
+      },
+      "required": [
+        "approval_id",
+        "job_id",
+        "target_device_id",
+        "approver_device_id",
+        "action_sha256",
+        "decision_id",
+        "decision"
+      ],
+      "title": "ApprovalDecision",
+      "type": "object"
+    },
+    "ApprovalRequestCard": {
+      "additionalProperties": false,
+      "properties": {
+        "approval_id": {
+          "format": "uuid",
+          "title": "Approval Id",
+          "type": "string"
+        },
+        "job_id": {
+          "format": "uuid",
+          "title": "Job Id",
+          "type": "string"
+        },
+        "target_device_id": {
+          "format": "uuid",
+          "title": "Target Device Id",
+          "type": "string"
+        },
+        "approver_device_id": {
+          "format": "uuid",
+          "title": "Approver Device Id",
+          "type": "string"
+        },
+        "action_sha256": {
+          "pattern": "^[0-9a-f]{64}$",
+          "title": "Action Sha256",
+          "type": "string"
+        },
+        "action": {
+          "const": "preview.script",
+          "title": "Action",
+          "type": "string"
+        },
+        "action_summary": {
+          "maxLength": 160,
+          "minLength": 1,
+          "title": "Action Summary",
+          "type": "string"
+        },
+        "risk_tier": {
+          "const": "high",
+          "title": "Risk Tier",
+          "type": "string"
+        },
+        "created_at": {
+          "format": "date-time",
+          "title": "Created At",
+          "type": "string"
+        },
+        "expires_at": {
+          "format": "date-time",
+          "title": "Expires At",
+          "type": "string"
+        },
+        "state": {
+          "enum": [
+            "pending",
+            "approved",
+            "denied",
+            "expired"
+          ],
+          "title": "State",
+          "type": "string"
+        }
+      },
+      "required": [
+        "approval_id",
+        "job_id",
+        "target_device_id",
+        "approver_device_id",
+        "action_sha256",
+        "action",
+        "action_summary",
+        "risk_tier",
+        "created_at",
+        "expires_at",
+        "state"
+      ],
+      "title": "ApprovalRequestCard",
+      "type": "object"
+    },
+    "CardFrame": {
+      "additionalProperties": false,
+      "properties": {
+        "v": {
+          "const": 1,
+          "title": "V",
+          "type": "integer"
+        },
+        "type": {
+          "const": "approval.card",
+          "title": "Type",
+          "type": "string"
+        },
+        "payload": {
+          "$ref": "#/$defs/ApprovalRequestCard"
+        }
+      },
+      "required": [
+        "v",
+        "type",
+        "payload"
+      ],
+      "title": "CardFrame",
+      "type": "object"
+    },
+    "ChatAdmission": {
+      "additionalProperties": false,
+      "properties": {
+        "nonce": {
+          "format": "uuid",
+          "title": "Nonce",
+          "type": "string"
+        },
+        "timestamp": {
+          "maximum": 999999999999,
+          "minimum": 0,
+          "title": "Timestamp",
+          "type": "integer"
+        },
+        "request": {
+          "$ref": "#/$defs/ChatRequest"
+        }
+      },
+      "required": [
+        "nonce",
+        "timestamp",
+        "request"
+      ],
+      "title": "ChatAdmission",
+      "type": "object"
+    },
+    "ChatCitation": {
+      "additionalProperties": false,
+      "properties": {
+        "point_id": {
+          "format": "uuid",
+          "title": "Point Id",
+          "type": "string"
+        },
+        "device_id": {
+          "format": "uuid",
+          "title": "Device Id",
+          "type": "string"
+        },
+        "path": {
+          "title": "Path",
+          "type": "string"
+        },
+        "revision": {
+          "maximum": 9223372036854775807,
+          "minimum": 1,
+          "title": "Revision",
+          "type": "integer"
+        },
+        "file_sha256": {
+          "pattern": "^[0-9a-f]{64}$",
+          "title": "File Sha256",
+          "type": "string"
+        },
+        "chunk_sha256": {
+          "pattern": "^[0-9a-f]{64}$",
+          "title": "Chunk Sha256",
+          "type": "string"
+        },
+        "chunk_index": {
+          "maximum": 511,
+          "minimum": 0,
+          "title": "Chunk Index",
+          "type": "integer"
+        },
+        "excerpt": {
+          "maxLength": 512,
+          "minLength": 1,
+          "title": "Excerpt",
+          "type": "string"
+        },
+        "file_mtime": {
+          "format": "date-time",
+          "title": "File Mtime",
+          "type": "string"
+        },
+        "hub_published_at": {
+          "format": "date-time",
+          "title": "Hub Published At",
+          "type": "string"
+        },
+        "source_status": {
+          "$ref": "#/$defs/DeviceStatus"
+        },
+        "profile": {
+          "const": "bge384-bm25-en-v1",
+          "title": "Profile",
+          "type": "string"
+        }
+      },
+      "required": [
+        "point_id",
+        "device_id",
+        "path",
+        "revision",
+        "file_sha256",
+        "chunk_sha256",
+        "chunk_index",
+        "excerpt",
+        "file_mtime",
+        "hub_published_at",
+        "source_status",
+        "profile"
+      ],
+      "title": "ChatCitation",
+      "type": "object"
+    },
+    "ChatFrame": {
+      "additionalProperties": false,
+      "properties": {
+        "v": {
+          "const": 1,
+          "title": "V",
+          "type": "integer"
+        },
+        "type": {
+          "const": "chat.request",
+          "title": "Type",
+          "type": "string"
+        },
+        "payload": {
+          "$ref": "#/$defs/ChatAdmission"
+        }
+      },
+      "required": [
+        "v",
+        "type",
+        "payload"
+      ],
+      "title": "ChatFrame",
+      "type": "object"
+    },
+    "ChatRequest": {
+      "additionalProperties": false,
+      "properties": {
+        "request_id": {
+          "format": "uuid",
+          "title": "Request Id",
+          "type": "string"
+        },
+        "query": {
+          "maxLength": 512,
+          "minLength": 1,
+          "title": "Query",
+          "type": "string"
+        }
+      },
+      "required": [
+        "request_id",
+        "query"
+      ],
+      "title": "ChatRequest",
+      "type": "object"
+    },
+    "ChatStreamChunk": {
+      "additionalProperties": false,
+      "properties": {
+        "request_id": {
+          "format": "uuid",
+          "title": "Request Id",
+          "type": "string"
+        },
+        "index": {
+          "maximum": 2147483647,
+          "minimum": 0,
+          "title": "Index",
+          "type": "integer"
+        },
+        "kind": {
+          "enum": [
+            "token",
+            "done"
+          ],
+          "title": "Kind",
+          "type": "string"
+        },
+        "text": {
+          "maxLength": 4096,
+          "title": "Text",
+          "type": "string"
+        },
+        "citations": {
+          "items": {
+            "$ref": "#/$defs/ChatCitation"
+          },
+          "maxItems": 5,
+          "title": "Citations",
+          "type": "array"
+        }
+      },
+      "required": [
+        "request_id",
+        "index",
+        "kind",
+        "text",
+        "citations"
+      ],
+      "title": "ChatStreamChunk",
+      "type": "object"
+    },
+    "ChunkFrame": {
+      "additionalProperties": false,
+      "properties": {
+        "v": {
+          "const": 1,
+          "title": "V",
+          "type": "integer"
+        },
+        "type": {
+          "const": "chat.chunk",
+          "title": "Type",
+          "type": "string"
+        },
+        "payload": {
+          "$ref": "#/$defs/ChatStreamChunk"
+        }
+      },
+      "required": [
+        "v",
+        "type",
+        "payload"
+      ],
+      "title": "ChunkFrame",
+      "type": "object"
+    },
+    "ClientError": {
+      "additionalProperties": false,
+      "properties": {
+        "request_id": {
+          "anyOf": [
+            {
+              "format": "uuid",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Request Id"
+        },
+        "code": {
+          "enum": [
+            "unauthenticated",
+            "forbidden",
+            "replay",
+            "invalid_body",
+            "too_large",
+            "unsupported_media",
+            "busy",
+            "unavailable",
+            "filter_required",
+            "limit_exceeded",
+            "empty_transcript",
+            "decision_conflict",
+            "expired",
+            "not_found",
+            "interrupted"
+          ],
+          "title": "Code",
+          "type": "string"
+        }
+      },
+      "required": [
+        "request_id",
+        "code"
+      ],
+      "title": "ClientError",
+      "type": "object"
+    },
+    "DecisionReceipt": {
+      "additionalProperties": false,
+      "properties": {
+        "decision_id": {
+          "format": "uuid",
+          "title": "Decision Id",
+          "type": "string"
+        },
+        "card": {
+          "$ref": "#/$defs/ApprovalRequestCard"
+        },
+        "decided_at": {
+          "format": "date-time",
+          "title": "Decided At",
+          "type": "string"
+        }
+      },
+      "required": [
+        "decision_id",
+        "card",
+        "decided_at"
+      ],
+      "title": "DecisionReceipt",
+      "type": "object"
+    },
+    "DeviceOS": {
+      "enum": [
+        "windows",
+        "linux",
+        "macos",
+        "android",
+        "ios"
+      ],
+      "title": "DeviceOS",
+      "type": "string"
+    },
+    "DevicePresenceSnapshot": {
+      "additionalProperties": false,
+      "properties": {
+        "observed_at": {
+          "format": "date-time",
+          "title": "Observed At",
+          "type": "string"
+        },
+        "devices": {
+          "items": {
+            "$ref": "#/$defs/DeviceSummary"
+          },
+          "maxItems": 1024,
+          "title": "Devices",
+          "type": "array"
+        }
+      },
+      "required": [
+        "observed_at",
+        "devices"
+      ],
+      "title": "DevicePresenceSnapshot",
+      "type": "object"
+    },
+    "DeviceStatus": {
+      "enum": [
+        "online",
+        "sleeping",
+        "offline"
+      ],
+      "title": "DeviceStatus",
+      "type": "string"
+    },
+    "DeviceSummary": {
+      "additionalProperties": false,
+      "properties": {
+        "device_id": {
+          "format": "uuid",
+          "title": "Device Id",
+          "type": "string"
+        },
+        "name": {
+          "maxLength": 80,
+          "minLength": 1,
+          "title": "Name",
+          "type": "string"
+        },
+        "os": {
+          "$ref": "#/$defs/DeviceOS"
+        },
+        "status": {
+          "$ref": "#/$defs/DeviceStatus"
+        },
+        "last_seen_at": {
+          "anyOf": [
+            {
+              "format": "date-time",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Last Seen At"
+        }
+      },
+      "required": [
+        "device_id",
+        "name",
+        "os",
+        "status",
+        "last_seen_at"
+      ],
+      "title": "DeviceSummary",
+      "type": "object"
+    },
+    "DevicesFrame": {
+      "additionalProperties": false,
+      "properties": {
+        "v": {
+          "const": 1,
+          "title": "V",
+          "type": "integer"
+        },
+        "type": {
+          "const": "devices.snapshot",
+          "title": "Type",
+          "type": "string"
+        },
+        "payload": {
+          "$ref": "#/$defs/DevicePresenceSnapshot"
+        }
+      },
+      "required": [
+        "v",
+        "type",
+        "payload"
+      ],
+      "title": "DevicesFrame",
+      "type": "object"
+    },
+    "ErrorFrame": {
+      "additionalProperties": false,
+      "properties": {
+        "v": {
+          "const": 1,
+          "title": "V",
+          "type": "integer"
+        },
+        "type": {
+          "const": "error",
+          "title": "Type",
+          "type": "string"
+        },
+        "payload": {
+          "$ref": "#/$defs/ClientError"
+        }
+      },
+      "required": [
+        "v",
+        "type",
+        "payload"
+      ],
+      "title": "ErrorFrame",
+      "type": "object"
+    },
+    "Ready": {
+      "additionalProperties": false,
+      "properties": {
+        "connection_id": {
+          "format": "uuid",
+          "title": "Connection Id",
+          "type": "string"
+        },
+        "server_time": {
+          "format": "date-time",
+          "title": "Server Time",
+          "type": "string"
+        }
+      },
+      "required": [
+        "connection_id",
+        "server_time"
+      ],
+      "title": "Ready",
+      "type": "object"
+    },
+    "ReadyFrame": {
+      "additionalProperties": false,
+      "properties": {
+        "v": {
+          "const": 1,
+          "title": "V",
+          "type": "integer"
+        },
+        "type": {
+          "const": "ready",
+          "title": "Type",
+          "type": "string"
+        },
+        "payload": {
+          "$ref": "#/$defs/Ready"
+        }
+      },
+      "required": [
+        "v",
+        "type",
+        "payload"
+      ],
+      "title": "ReadyFrame",
+      "type": "object"
+    },
+    "VoiceNoteResponse": {
+      "additionalProperties": false,
+      "properties": {
+        "request_id": {
+          "format": "uuid",
+          "title": "Request Id",
+          "type": "string"
+        },
+        "transcript": {
+          "maxLength": 512,
+          "minLength": 1,
+          "title": "Transcript",
+          "type": "string"
+        },
+        "answer": {
+          "maxLength": 4096,
+          "minLength": 1,
+          "title": "Answer",
+          "type": "string"
+        },
+        "citations": {
+          "items": {
+            "$ref": "#/$defs/ChatCitation"
+          },
+          "maxItems": 5,
+          "title": "Citations",
+          "type": "array"
+        },
+        "tts_status": {
+          "enum": [
+            "omitted",
+            "ready",
+            "unavailable"
+          ],
+          "title": "Tts Status",
+          "type": "string"
+        },
+        "audio_wav_b64": {
+          "anyOf": [
+            {
+              "maxLength": 1920060,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Audio Wav B64"
+        }
+      },
+      "required": [
+        "request_id",
+        "transcript",
+        "answer",
+        "citations",
+        "tts_status",
+        "audio_wav_b64"
+      ],
+      "title": "VoiceNoteResponse",
+      "type": "object"
+    },
+    "ClientWsFrame": {
+      "discriminator": {
+        "mapping": {
+          "approval.card": "#/$defs/CardFrame",
+          "chat.chunk": "#/$defs/ChunkFrame",
+          "chat.request": "#/$defs/ChatFrame",
+          "devices.snapshot": "#/$defs/DevicesFrame",
+          "error": "#/$defs/ErrorFrame",
+          "ready": "#/$defs/ReadyFrame"
+        },
+        "propertyName": "type"
+      },
+      "oneOf": [
+        {
+          "$ref": "#/$defs/ChatFrame"
+        },
+        {
+          "$ref": "#/$defs/ReadyFrame"
+        },
+        {
+          "$ref": "#/$defs/ChunkFrame"
+        },
+        {
+          "$ref": "#/$defs/DevicesFrame"
+        },
+        {
+          "$ref": "#/$defs/CardFrame"
+        },
+        {
+          "$ref": "#/$defs/ErrorFrame"
+        }
+      ]
+    }
+  }
+}

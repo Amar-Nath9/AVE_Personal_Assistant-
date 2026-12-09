@@ -14,6 +14,12 @@ class Settings:
     owner_login: str
     public_key: Ed25519PublicKey
 
+    chat_model: str = ""
+    ollama_url: str = "http://ollama:11434"
+    voice_enabled: bool = False
+    preview_enabled: bool = False
+    speech_dir: Path = Path("/models/speech")
+
     @classmethod
     def from_environment(cls) -> "Settings":
         login = os.environ["AVE_OWNER_LOGIN"]
@@ -23,4 +29,8 @@ class Settings:
         key = load_pem_public_key(Path(os.environ["AVE_PUBLIC_KEY_FILE"]).read_bytes())
         if not isinstance(key, Ed25519PublicKey):
             raise ValueError("An Ed25519 public key is required")
-        return cls(dsn, login, key)
+        return cls(dsn, login, key, chat_model=os.getenv("AVE_CHAT_MODEL", ""),
+                   ollama_url=os.getenv("AVE_OLLAMA_URL", "http://ollama:11434").rstrip("/"),
+                   voice_enabled=os.getenv("AVE_VOICE_ENABLED") == "true",
+                   preview_enabled=os.getenv("AVE_PREVIEW_ENABLED") == "true",
+                   speech_dir=Path(os.getenv("AVE_SPEECH_DIR", "/models/speech")))

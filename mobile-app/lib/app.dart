@@ -1,0 +1,143 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_secure_storage/flutter_secure_storage.dart';
+import 'package:uuid/uuid.dart';
+
+import 'data/approval_repository.dart';
+import 'data/chat_repository.dart';
+import 'data/credentials.dart';
+import 'data/hub_transport.dart';
+import 'data/voice_repository.dart';
+import 'features/approval_controller.dart';
+import 'features/chat_controller.dart';
+import 'features/session_controller.dart';
+import 'features/voice_controller.dart';
+import 'models/client_state.dart';
+import 'ui/chat_screen.dart';
+import 'ui/connection_screen.dart';
+
+final clockProvider = Provider<Clock>((_) => DateTime.now);
+final nonceProvider = Provider<NonceSource>((_) => const Uuid().v4);
+final credentialsProvider = Provider<SecureCredentials>(
+  (_) => const PlatformCredentials(
+    FlutterSecureStorage(
+      aOptions: AndroidOptions(encryptedSharedPreferences: true),
+    ),
+  ),
+);
+final transportProvider = Provider<HubTransport>(
+  (ref) =>
+      PrivateHubTransport(ref.watch(clockProvider), ref.watch(nonceProvider)),
+);
+final sessionProvider = ChangeNotifierProvider<SessionController>(
+  (ref) => SessionController(
+    ref.watch(credentialsProvider),
+    ChatRepository(
+      ref.watch(transportProvider),
+      ref.watch(clockProvider),
+      ref.watch(nonceProvider),
+    ),
+  ),
+);
+final chatProvider = ChangeNotifierProvider<ChatController>(
+  (ref) => ChatController(ref.read(sessionProvider), ref.watch(nonceProvider)),
+);
+final approvalProvider = ChangeNotifierProvider<ApprovalController>(
+  (ref) => ApprovalController(
+    ref.read(sessionProvider),
+    ApprovalRepository(ref.watch(transportProvider)),
+    ref.watch(nonceProvider),
+  ),
+);
+final voiceProvider = ChangeNotifierProvider<VoiceController>(
+  (ref) => VoiceController(
+    ref.read(sessionProvider),
+    VoiceRepository(ref.watch(transportProvider), DeviceVoiceMedia()),
+    ref.watch(nonceProvider),
+  ),
+);
+
+class AveApp extends ConsumerStatefulWidget {
+  const AveApp({super.key});
+
+  @override
+  ConsumerState<AveApp> createState() => _AveAppState();
+}
+
+class _AveAppState extends ConsumerState<AveApp> with WidgetsBindingObserver {
+  bool configure = false;
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) ref.read(sessionProvider).reconnect();
+    });
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    final session = ref.read(sessionProvider);
+    if (state == AppLifecycleState.resumed) {
+      session.resume();
+    } else if (state == AppLifecycleState.paused ||
+        state == AppLifecycleState.hidden ||
+        state == AppLifecycleState.detached) {
+      session.pause();
+    }
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final session = ref.watch(sessionProvider);
+    final chat = ref.watch(chatProvider);
+    final voice = ref.watch(voiceProvider);
+    final approvals = ref.watch(approvalProvider);
+    final phase = session.state.phase;
+    final needsCredentials =
+        phase == SessionPhase.unconfigured ||
+        phase == SessionPhase.credentialsRequired ||
+        phase == SessionPhase.forbidden;
+    return MaterialApp(
+      title: 'AVE',
+      theme: ThemeData(
+        colorScheme: ColorScheme.fromSeed(seedColor: const Color(0xff005f56)),
+        useMaterial3: true,
+      ),
+      darkTheme: ThemeData(
+        colorScheme: ColorScheme.fromSeed(
+          seedColor: const Color(0xff69d6b9),
+          brightness: Brightness.dark,
+        ),
+        useMaterial3: true,
+      ),
+      home: configure || needsCredentials
+          ? ConnectionScreen(
+              session: session,
+              reason: phase == SessionPhase.credentialsRequired
+                  ? 'Your device token has expired.'
+                  : phase == SessionPhase.forbidden
+                  ? 'This device no longer has access.'
+                  : null,
+              onSaved: () => setState(() => configure = false),
+              onCancel: needsCredentials
+                  ? null
+                  : () => setState(() => configure = false),
+            )
+          : ChatScreen(
+              session: session,
+              chat: chat,
+              voice: voice,
+              approvals: approvals,
+              settings: () => setState(() => configure = true),
+            ),
+    );
+  }
+}

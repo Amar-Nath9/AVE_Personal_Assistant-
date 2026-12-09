@@ -10,11 +10,14 @@ COPY node-daemon/pyproject.toml node-daemon/pyproject.toml
 COPY evals/pyproject.toml evals/pyproject.toml
 COPY shared/src shared/src
 COPY hub/src hub/src
-RUN uv sync --locked --no-dev --no-editable --package ave-hub
+ARG AVE_WITH_VOICE=0
+RUN if [ "$AVE_WITH_VOICE" = 1 ]; then uv sync --locked --no-dev --no-editable --package ave-hub --extra voice; else uv sync --locked --no-dev --no-editable --package ave-hub; fi
 
 FROM python:3.12-slim
 WORKDIR /app
 ENV PATH="/app/.venv/bin:$PATH" PYTHONDONTWRITEBYTECODE=1
+ARG AVE_WITH_VOICE=0
+RUN if [ "$AVE_WITH_VOICE" = 1 ]; then apt-get update && apt-get install -y --no-install-recommends libespeak-ng1 && rm -rf /var/lib/apt/lists/*; fi
 COPY --from=build /app/.venv /app/.venv
 COPY hub/sql hub/sql
 USER 10001:10001

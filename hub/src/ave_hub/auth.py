@@ -25,8 +25,13 @@ class RequestIdentity:
     timestamp: int
 
     def check_freshness(self, now: int) -> None:
+        if abs(now - self.timestamp) > 30:
+            raise Rejected(401, "unauthenticated")
+        self.check_token(now)
+
+    def check_token(self, now: int) -> None:
         claims = self.claims
-        if (abs(now - self.timestamp) > 30 or claims.nbf != claims.iat
+        if (claims.nbf != claims.iat
                 or not claims.iat <= now < claims.exp or claims.exp - claims.iat > 900):
             raise Rejected(401, "unauthenticated")
 

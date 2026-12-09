@@ -1,5 +1,6 @@
 """Hybrid retrieval over owner-visible published revisions."""
 import asyncio
+from contextlib import asynccontextmanager
 from uuid import UUID
 
 import asyncpg
@@ -42,19 +43,32 @@ async def visible(conn, owner, request, lock=False):
     return {row["version_id"]: row for row in rows}
 
 
-async def find(store, projection, encode, identity, request):
+@asynccontextmanager
+async def finalize(store, identity, admitted):
+    if admitted:
+        async with store.pool.acquire() as conn, conn.transaction():
+            yield conn, await store.check_client(identity, {"knowledge:read"}, conn)
+    else:
+        async with store.authorized(identity, {"knowledge:read"}) as admission:
+            yield admission
+
+
+async def find(store, projection, encode, identity, request, *, admitted=False):
     claims = identity.claims
     scope = "knowledge:read"
     for _ in range(2):
         async with store.pool.acquire() as conn:
-            identity.check_freshness(int(store.clock()))
+            if admitted:
+                identity.check_token(int(store.clock()))
+            else:
+                identity.check_freshness(int(store.clock()))
             allowed = await conn.fetchval("""
                 SELECT true FROM devices WHERE device_id=$1 AND login=$2
                 AND NOT revoked AND $3=ANY(scopes)
                 """, claims.sub, claims.login, scope)
             if not allowed or scope not in claims.scopes:
                 raise Rejected(403, "forbidden")
-            if await conn.fetchval("SELECT true FROM request_nonces WHERE device_id=$1 AND nonce=$2",
+            if not admitted and await conn.fetchval("SELECT true FROM request_nonces WHERE device_id=$1 AND nonce=$2",
                                    claims.sub, identity.nonce):
                 raise Rejected(409, "replay")
             original = await visible(conn, claims.login, request)
@@ -85,7 +99,7 @@ async def find(store, projection, encode, identity, request):
             except SEARCH_ERRORS:
                 raise Rejected(503, "unavailable") from None
         try:
-            async with store.authorized(identity, {scope}) as (conn, caller):
+            async with finalize(store, identity, admitted) as (conn, caller):
                 current = await visible(conn, claims.login, request, lock=True)
                 if current.keys() != original.keys():
                     raise ManifestChanged

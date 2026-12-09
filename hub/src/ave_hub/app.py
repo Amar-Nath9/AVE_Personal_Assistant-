@@ -10,6 +10,10 @@ from fastapi import FastAPI
 
 from qdrant_client import AsyncQdrantClient
 from ave_shared.embedding import Encoder
+from .client_routes import router as client_router
+from .approval_store import sweep as sweep_approvals
+from .chat_service import ollama_tokens
+from .voice_service import worker as speech_worker
 from .knowledge_routes import router as knowledge_router
 from .projection import Projection
 from .auth import Rejected
@@ -19,12 +23,21 @@ from .settings import Settings
 from .store import Store
 
 
-def create_app(settings=None, *, pool=None, clock=time.time, vector_client=None, encode_query=None):
+def create_app(settings=None, *, pool=None, clock=time.time, vector_client=None, encode_query=None,
+               chat_tokens=ollama_tokens, voice_worker=speech_worker):
     settings = settings or Settings.from_environment()
 
     def setup(app, db_pool):
         app.state.store = Store(db_pool, clock=lambda: app.state.clock())
         app.state.sweeper = Sweeper(app.state.store)
+
+    async def approvals_loop(db_pool):
+        while True:
+            try:
+                await sweep_approvals(db_pool)
+            except STORAGE_ERRORS:
+                pass
+            await asyncio.sleep(1)
 
     @asynccontextmanager
     async def lifespan(app):
@@ -39,9 +52,12 @@ def create_app(settings=None, *, pool=None, clock=time.time, vector_client=None,
         if client is not None:
             app.state.projection = Projection(db_pool, client, settings.owner_login)
             worker = asyncio.create_task(app.state.projection.run())
+        approval_task = asyncio.create_task(approvals_loop(db_pool))
         try:
             yield
         finally:
+            approval_task.cancel()
+            await asyncio.gather(approval_task, return_exceptions=True)
             if worker is not None:
                 worker.cancel()
                 await asyncio.gather(worker, return_exceptions=True)
@@ -56,6 +72,9 @@ def create_app(settings=None, *, pool=None, clock=time.time, vector_client=None,
     app.state.settings = settings
     app.state.clock = clock
     app.state.projection = None
+    app.state.chat_tokens = chat_tokens
+    app.state.voice_worker = voice_worker
+    app.state.voice_slot = asyncio.Lock()
     app.state.encode_query = encode_query or Encoder(os.getenv('AVE_MODEL_DIR')).query
     if pool is not None:
         setup(app, pool)
@@ -71,4 +90,5 @@ def create_app(settings=None, *, pool=None, clock=time.time, vector_client=None,
         app.add_exception_handler(error, unavailable)
     app.include_router(router)
     app.include_router(knowledge_router)
+    app.include_router(client_router)
     return app

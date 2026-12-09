@@ -66,7 +66,7 @@ def main():
             action.add_argument("--name", required=True)
             action.add_argument("--os", choices=list(DeviceOS), required=True)
             action.add_argument("--scope", action="append", required=True,
-                                choices=["node:heartbeat","node:connect","devices:read","sync:write","knowledge:read"])
+                                choices=["node:heartbeat","node:connect","devices:read","sync:write","knowledge:read","client:chat","client:voice","approvals:write","approvals:preview"])
         else:
             action.add_argument("--device-id",type=UUID,required=True)
         if command == "issue":
