@@ -207,8 +207,15 @@ final class VoiceNoteResponse extends WireModel {
 final class ApprovalRequestCard extends WireModel {
   ApprovalRequestCard._(super.json) : super._();
 
-  factory ApprovalRequestCard.fromJson(Map<String, Object?> json) {
-    fields(json, const {
+  factory ApprovalRequestCard.fromJson(Map<String, Object?> json) =>
+      ApprovalRequestCard.parse(json, operator: false);
+
+  factory ApprovalRequestCard.parse(
+    Map<String, Object?> json, {
+    required bool operator,
+  }) {
+    final real = operator && json['action'] != 'preview.script';
+    fields(json, {
       'approval_id',
       'job_id',
       'target_device_id',
@@ -220,13 +227,39 @@ final class ApprovalRequestCard extends WireModel {
       'created_at',
       'expires_at',
       'state',
+      if (real) ...{
+        'step_no',
+        'details',
+        'resolved_resources',
+        'registry_digest',
+      },
     });
     (id)(json['approval_id']);
     (id)(json['job_id']);
     (id)(json['target_device_id']);
     (id)(json['approver_device_id']);
     (hash)(json['action_sha256']);
-    (oneOf(['preview.script']))(json['action']);
+    if (real) {
+      oneOf(const [
+        'calendar.update',
+        'email.send',
+        'tasks.complete',
+        'node.run_script',
+      ])(json['action']);
+      integer(0, 7)(json['step_no']);
+      hash(json['registry_digest']);
+      final details = asObject(json['details']);
+      validateTool(details);
+      require(details['tool'] == json['action']);
+      final resources = asObject(json['resolved_resources']);
+      require(resources.length <= 3);
+      for (final entry in resources.entries) {
+        alias(entry.key);
+        codec.text(1, 160)(entry.value);
+      }
+    } else {
+      oneOf(const ['preview.script'])(json['action']);
+    }
     (codec.text(1, 160))(json['action_summary']);
     (oneOf(['high']))(json['risk_tier']);
     (time)(json['created_at']);
@@ -245,7 +278,11 @@ final class ApprovalRequestCard extends WireModel {
   String get targetDeviceId => (id)(_json['target_device_id']);
   String get approverDeviceId => (id)(_json['approver_device_id']);
   String get actionSha256 => (hash)(_json['action_sha256']);
-  String get action => (oneOf(['preview.script']))(_json['action']);
+  String get action => _json['action']! as String;
+  Map<String, Object?>? get details =>
+      _json['details'] as Map<String, Object?>?;
+  Map<String, Object?>? get resources =>
+      _json['resolved_resources'] as Map<String, Object?>?;
   String get actionSummary => (codec.text(1, 160))(_json['action_summary']);
   String get riskTier => (oneOf(['high']))(_json['risk_tier']);
   DateTime get createdAt => (time)(_json['created_at']);
@@ -289,17 +326,23 @@ final class ApprovalDecision extends WireModel {
 final class DecisionReceipt extends WireModel {
   DecisionReceipt._(super.json) : super._();
 
-  factory DecisionReceipt.fromJson(Map<String, Object?> json) {
+  factory DecisionReceipt.fromJson(Map<String, Object?> json) =>
+      DecisionReceipt.parse(json, operator: false);
+
+  factory DecisionReceipt.parse(
+    Map<String, Object?> json, {
+    required bool operator,
+  }) {
     fields(json, const {'decision_id', 'card', 'decided_at'});
     (id4)(json['decision_id']);
-    (object(ApprovalRequestCard.fromJson))(json['card']);
+    ApprovalRequestCard.parse(asObject(json['card']), operator: operator);
     (time)(json['decided_at']);
     return DecisionReceipt._(json);
   }
 
   String get decisionId => (id4)(_json['decision_id']);
   ApprovalRequestCard get card =>
-      (object(ApprovalRequestCard.fromJson))(_json['card']);
+      ApprovalRequestCard.parse(asObject(_json['card']), operator: true);
   DateTime get decidedAt => (time)(_json['decided_at']);
 }
 
@@ -350,7 +393,10 @@ final class ClientError extends WireModel {
 final class ClientWsFrame extends WireModel {
   ClientWsFrame._(super.json, this.payload) : super._();
 
-  factory ClientWsFrame.fromJson(Map<String, Object?> json) {
+  factory ClientWsFrame.fromJson(
+    Map<String, Object?> json, {
+    bool operator = false,
+  }) {
     fields(json, const {'v', 'type', 'payload'});
     integer(1, 1)(json['v']);
     final payload = asObject(json['payload']);
@@ -359,7 +405,8 @@ final class ClientWsFrame extends WireModel {
       'ready' => Ready.fromJson(payload),
       'chat.chunk' => ChatStreamChunk.fromJson(payload),
       'devices.snapshot' => DevicePresenceSnapshot.fromJson(payload),
-      'approval.card' => ApprovalRequestCard.fromJson(payload),
+      'approval.card' => ApprovalRequestCard.parse(payload, operator: operator),
+      'job.terminal' when operator => JobNotice.fromJson(payload),
       'error' => ClientError.fromJson(payload),
       _ => throw const FormatException('Unknown frame'),
     };
@@ -368,4 +415,83 @@ final class ClientWsFrame extends WireModel {
 
   String get type => _json['type']! as String;
   final WireModel payload;
+}
+
+void alias(Object? value) {
+  require(RegExp(r'^[a-z0-9_-]{1,64}$').hasMatch(codec.text(1, 64)(value)));
+}
+
+void validateTool(Map<String, Object?> call) {
+  fields(call, const {'tool', 'args'});
+  final args = asObject(call['args']);
+  final keys = switch (call['tool']) {
+    'web.search' => {'query'},
+    'calendar.list' => {'calendar', 'from', 'to'},
+    'calendar.update' => {'calendar', 'event', 'title', 'start', 'end'},
+    'email.list' => {'folder', 'limit'},
+    'email.send' => {'to', 'subject', 'text'},
+    'tasks.list' => {'list'},
+    'tasks.complete' => {'list', 'task'},
+    'node.run_script' => {'script', 'sha256'},
+    _ => throw const FormatException('Unknown tool'),
+  };
+  fields(args, keys);
+  for (final entry in args.entries) {
+    switch (entry.key) {
+      case 'limit':
+        integer(1, 10)(entry.value);
+      case 'sha256':
+        hash(entry.value);
+      case 'start' || 'end' || 'from':
+        time(entry.value);
+      case 'to':
+        if (call['tool'] == 'calendar.list') {
+          time(entry.value);
+        } else {
+          alias(entry.value);
+        }
+      case 'query' || 'title' || 'subject' || 'text':
+        require(
+          codec
+              .text(1, entry.key == 'text' ? 2048 : 160)(entry.value)
+              .trim()
+              .isNotEmpty,
+        );
+      default:
+        alias(entry.value);
+    }
+  }
+  final first = args['start'] ?? args['from'];
+  if (first != null) {
+    final delta = time(args['end'] ?? args['to']).difference(time(first));
+    require(delta > Duration.zero && delta <= const Duration(days: 31));
+  }
+}
+
+final class JobNotice extends WireModel {
+  JobNotice._(super.json) : super._();
+
+  factory JobNotice.fromJson(Map<String, Object?> json) {
+    fields(json, const {'job_id', 'state', 'updated_at', 'error'});
+    id(json['job_id']);
+    oneOf(const ['completed', 'failed', 'cancelled'])(json['state']);
+    time(json['updated_at']);
+    nullable(
+      oneOf(const [
+        'policy_blocked',
+        'forbidden',
+        'unavailable',
+        'expired',
+        'denied',
+        'effect_unknown',
+        'cancelled',
+        'invalid_plan',
+      ]),
+    )(json['error']);
+    return JobNotice._(json);
+  }
+
+  String get jobId => id(_json['job_id']);
+  String get state => _json['state']! as String;
+  String? get error => _json['error'] as String?;
 }

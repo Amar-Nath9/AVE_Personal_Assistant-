@@ -73,8 +73,13 @@ final class PrivateHubTransport implements HubTransport {
         uri.toString(),
         headers: headers(credentials),
         customClient: client,
+        protocols: const ['ave.operator.v1'],
       ).timeout(const Duration(seconds: 10));
-      return _ChannelSocket(IOWebSocketChannel(socket), client);
+      return _ChannelSocket(
+        IOWebSocketChannel(socket),
+        client,
+        socket.protocol,
+      );
     } on WebSocketException catch (error) {
       client.close(force: true);
       final status = int.tryParse(
@@ -87,6 +92,28 @@ final class PrivateHubTransport implements HubTransport {
     } catch (_) {
       client.close(force: true);
       rethrow;
+    }
+  }
+
+  static bool operatorSocket(HubSocket? socket) =>
+      socket is _ChannelSocket && socket.protocol == 'ave.operator.v1';
+
+  Future<Map<String, Object?>> cloudProvider(Credentials credentials) async {
+    try {
+      final response = await _http.getUri<String>(
+        credentials.origin.replace(path: '/v1/router/provider'),
+        options: Options(
+          headers: headers(credentials),
+          responseType: ResponseType.plain,
+        ),
+      );
+      final raw = response.data;
+      if (raw == null || raw.length > 4096) {
+        throw const FormatException('Invalid cloud provider response');
+      }
+      return decodeObject(raw);
+    } on DioException {
+      throw const HubFailure(0, 'connection_failed');
     }
   }
 
@@ -120,7 +147,12 @@ final class PrivateHubTransport implements HubTransport {
           contentType: contentType,
           responseType: ResponseType.stream,
           validateStatus: (_) => true,
-          headers: {...headers(credentials), 'X-Request-ID': ?requestId},
+          headers: {
+            ...headers(credentials),
+            'X-Request-ID': ?requestId,
+            if (route.path.startsWith('/v1/approvals/'))
+              'X-AVE-Contract': 'operator_v1',
+          },
         ),
         onSendProgress: progress,
         cancelToken: cancel,
@@ -167,7 +199,8 @@ final class _NoRedirectClient implements HttpClient {
 }
 
 final class _ChannelSocket implements HubSocket {
-  _ChannelSocket(this.channel, this.client);
+  _ChannelSocket(this.channel, this.client, this.protocol);
+  final String? protocol;
   final IOWebSocketChannel channel;
   final _NoRedirectClient client;
   @override

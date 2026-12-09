@@ -91,3 +91,14 @@ async def client_env(knowledge_env):
         WHERE device_id=$1
         """, device)
     return knowledge_env
+
+
+@pytest.fixture
+async def operator_env(client_env):
+    _, db, _, _, device = client_env
+    await db.execute(DDL.with_name("004_router_jobs.sql").read_text(encoding="utf-8"))
+    await db.execute("""
+        UPDATE devices SET scopes=scopes || ARRAY['jobs:read','jobs:write','policy:read','policy:write']
+        WHERE device_id=$1
+    """, device)
+    return client_env

@@ -26,6 +26,7 @@ services:
       dockerfile: hub/Dockerfile
       args:
         AVE_WITH_VOICE: "${AVE_WITH_VOICE:-0}"
+        AVE_WITH_PRIVACY: "${AVE_WITH_PRIVACY:-0}"
     environment:
       AVE_QDRANT_URL: http://qdrant:6333
       AVE_MODEL_DIR: /models
@@ -33,12 +34,19 @@ services:
       AVE_VOICE_ENABLED: "${AVE_VOICE_ENABLED:-false}"
       AVE_PREVIEW_ENABLED: "${AVE_PREVIEW_ENABLED:-false}"
       AVE_SPEECH_DIR: /models/speech
+      AVE_CLOUD_PROVIDER: "${AVE_CLOUD_PROVIDER:-off}"
+      AVE_CLOUD_URL: "${AVE_CLOUD_URL:-}"
+      AVE_CLOUD_MODEL: "${AVE_CLOUD_MODEL:-}"
+      AVE_CLOUD_KEY_FILE: "${AVE_CLOUD_KEY_FILE:-}"
+      AVE_NLP_DIR: "${AVE_NLP_DIR:-/models/privacy/en}"
+      AVE_APP_REGISTRY_FILE: "${AVE_APP_REGISTRY_FILE:-}"
       AVE_OWNER_LOGIN: ${AVE_OWNER_LOGIN:-}
       AVE_DATABASE_DSN_FILE: /run/secrets/runtime_dsn
       AVE_PUBLIC_KEY_FILE: /run/secrets/public_key
     secrets: [runtime_dsn, public_key]
     volumes:
       - ${AVE_MODEL_DIR:-../models}:/models:ro
+      - ${AVE_OPERATOR_DIR:-../secrets/operator}:/run/ave-operator:ro
     depends_on:
       qdrant:
         condition: service_started

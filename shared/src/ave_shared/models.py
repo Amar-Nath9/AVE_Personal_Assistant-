@@ -27,8 +27,8 @@ def utc(value: datetime) -> datetime:
 
 
 Timestamp = Annotated[AwareDatetime, AfterValidator(utc)]
-Scope = Literal["node:heartbeat", "node:connect", "devices:read", "sync:write", "knowledge:read", "client:chat", "client:voice", "approvals:write", "approvals:preview"]
-AuditEvent = Literal["heartbeat", "ws.open", "ws.close", "presence.expire", "sync.accept", "knowledge.search", "approval.preview", "approval.approve", "approval.deny", "approval.expire"]
+Scope = Literal["node:heartbeat", "node:connect", "devices:read", "sync:write", "knowledge:read", "client:chat", "client:voice", "approvals:write", "approvals:preview", "jobs:read", "jobs:write", "policy:read", "policy:write"]
+AuditEvent = Literal["heartbeat", "ws.open", "ws.close", "presence.expire", "sync.accept", "knowledge.search", "approval.preview", "approval.approve", "approval.deny", "approval.expire", "approval.request", "policy.change", "policy.block", "job.submit", "job.reserve", "job.finish"]
 ToolName = Annotated[str, Field(pattern=r"^[a-z][a-z0-9_.-]{0,63}$")]
 
 
@@ -68,7 +68,7 @@ class DeviceClaims(Contract):
     aud: Literal["ave-api"]
     sub: UUID
     login: Annotated[str, Field(min_length=1, max_length=254)]
-    scopes: Annotated[list[Scope], Field(max_length=9)]
+    scopes: Annotated[list[Scope], Field(max_length=13)]
     iat: int
     nbf: int
     exp: int

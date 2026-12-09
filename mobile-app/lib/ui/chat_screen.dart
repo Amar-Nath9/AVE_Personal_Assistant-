@@ -5,6 +5,8 @@ import '../features/chat_controller.dart';
 import '../features/session_controller.dart';
 import '../features/voice_controller.dart';
 import '../models/client_state.dart';
+import '../models/client_wire.dart';
+import '../models/wire_codec.dart';
 import 'approval_card.dart';
 import 'citation_card.dart';
 import 'device_drawer.dart';
@@ -32,10 +34,89 @@ class ChatScreen extends StatefulWidget {
 class _ChatScreenState extends State<ChatScreen> {
   final input = TextEditingController();
 
-  void submit() {
-    if (input.text.trim().isEmpty) return;
-    widget.chat.ask(input.text);
-    input.clear();
+  Future<bool> confirm(String title, String message, String action) async =>
+      await showDialog<bool>(
+        context: context,
+        builder: (context) => AlertDialog(
+          title: Text(title),
+          content: SingleChildScrollView(child: Text(message)),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(context).pop(false),
+              child: const Text('Cancel'),
+            ),
+            FilledButton(
+              onPressed: () => Navigator.of(context).pop(true),
+              child: Text(action),
+            ),
+          ],
+        ),
+      ) ??
+      false;
+
+  void feedback(String message) {
+    if (mounted) {
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text(message)));
+    }
+  }
+
+  Future<void> submit() async {
+    final query = input.text.trim();
+    if (query.isEmpty) return;
+    if (!query.startsWith('/job-submit ') && query.runes.length > 512) {
+      feedback('Chat questions support up to 512 characters.');
+      return;
+    }
+    final epoch = widget.session.credentialEpoch;
+    try {
+      if (query.startsWith('/job-submit ')) {
+        final raw = query.substring('/job-submit '.length);
+        final body = decodeObject(raw);
+        fields(body, const {
+          'request_id',
+          'target_device_id',
+          'intent',
+          'allowed_steps',
+        });
+        id4(body['request_id']);
+        id(body['target_device_id']);
+        text(1, 512)(body['intent']);
+        final steps = body['allowed_steps'];
+        require(steps is List && steps.isNotEmpty && steps.length <= 8);
+        for (final step in steps! as List) {
+          validateTool(asObject(step));
+        }
+        if (!await confirm('Submit detached job?', raw, 'Submit') ||
+            !mounted ||
+            epoch != widget.session.credentialEpoch) {
+          return;
+        }
+        final identifier = await widget.session.submitJob(body);
+        feedback('Job queued: $identifier');
+      } else {
+        Map<String, Object?>? release;
+        if (widget.session.operator &&
+            RegExp(r'^/cloud (compare|synthesize) ').hasMatch(query)) {
+          final provider = await widget.session.cloudProvider();
+          if (!mounted || epoch != widget.session.credentialEpoch) return;
+          if (provider != null) {
+            final share = await confirm(
+              'Release these passages?',
+              "${provider['provider']} · ${provider['origin']}\n\n$query",
+              'Release for this turn',
+            );
+            if (!mounted || epoch != widget.session.credentialEpoch) return;
+            if (share) release = provider;
+          }
+        }
+        widget.chat.ask(query, release: release);
+      }
+      if (mounted && input.text.trim() == query) input.clear();
+    } on Object {
+      feedback('The hub could not accept the request');
+    }
   }
 
   @override
@@ -96,7 +177,29 @@ class _ChatScreenState extends State<ChatScreen> {
                   child: ListView(
                     padding: const EdgeInsets.fromLTRB(16, 16, 16, 8),
                     children: [
-                      for (final card in widget.approvals.cards)
+                      for (final notice in widget.session.notices)
+                        ListTile(
+                          key: ValueKey(notice.jobId),
+                          title: Text('Job ${notice.state}'),
+                          subtitle: Text(notice.error ?? notice.jobId),
+                          trailing: TextButton(
+                            onPressed: () async {
+                              try {
+                                await widget.session.acknowledgeJob(
+                                  notice.jobId,
+                                );
+                              } on Object {
+                                feedback(
+                                  'Could not acknowledge job. Try again.',
+                                );
+                              }
+                            },
+                            child: const Text('Dismiss'),
+                          ),
+                        ),
+                      for (final card in widget.approvals.cards.where(
+                        (card) => !widget.session.closedJob(card.jobId),
+                      ))
                         ApprovalCard(card: card, controller: widget.approvals),
                       if (chat.query.isNotEmpty)
                         Align(
@@ -152,7 +255,7 @@ class _ChatScreenState extends State<ChatScreen> {
                         child: TextField(
                           controller: input,
                           enabled: session.online && !streaming,
-                          maxLength: 512,
+                          maxLength: 32800,
                           buildCounter:
                               (
                                 _, {

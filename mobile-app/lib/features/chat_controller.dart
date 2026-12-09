@@ -28,7 +28,7 @@ class ChatController extends ChangeNotifier {
     notifyListeners();
   }
 
-  void ask(String query) {
+  void ask(String query, {Map<String, Object?>? release}) {
     if (state.phase == ChatPhase.streaming || !session.state.online) return;
     try {
       final request = ChatRequest.fromJson({
@@ -38,7 +38,7 @@ class ChatController extends ChangeNotifier {
       _request = request.requestId;
       _received.clear();
       _set(ChatState(phase: ChatPhase.streaming, query: query));
-      session.send(request);
+      session.send(request, release: release);
     } on Object {
       _fail('Could not send the question');
     }

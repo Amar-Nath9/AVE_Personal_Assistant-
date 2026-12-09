@@ -62,10 +62,32 @@ async def expire(conn, row, device):
     await audit(conn, row, device, "approval.expire", uuid4())
 
 
-async def decide(store, identity, approval_id, decision):
+async def decide(store, identity, approval_id, decision, *, operator=False):
     try:
         async with store.authorized(identity, WRITE) as (conn, device):
+            from . import job_store
+
+            initial = await conn.fetchrow("SELECT * FROM client_approvals WHERE approval_id=$1", approval_id)
+            if not initial or initial["owner_login"] != device["login"]:
+                raise Rejected(404, "not_found")
+            real = initial["action"] != "preview.script"
+            job = None
+            entry = None
+            if real:
+                if not operator or initial["approver_device_id"] != device["device_id"]:
+                    raise Rejected(403, "forbidden")
+                job = await conn.fetchrow("SELECT * FROM agent_jobs WHERE job_id=$1 FOR UPDATE", initial["job_id"])
+                await conn.fetchrow("SELECT * FROM job_steps WHERE job_id=$1 AND step_no=$2 FOR UPDATE",
+                                    initial["job_id"], initial["step_no"])
+                entry = json.loads(job["plan"])[initial["step_no"]]
             row = await conn.fetchrow("SELECT * FROM client_approvals WHERE approval_id=$1 FOR UPDATE", approval_id)
+            from ave_shared.operator_v1 import RealDecisionReceipt
+
+            def receipt(saved):
+                if real:
+                    return RealDecisionReceipt(decision_id=saved["decision_id"],
+                                               card=job_store.real_card(saved, entry), decided_at=saved["decided_at"])
+                return DecisionReceipt(decision_id=saved["decision_id"], card=card(saved), decided_at=saved["decided_at"])
             now = await conn.fetchval("SELECT clock_timestamp()")
             identity.check_token(int(store.clock()))
             if not row or row["owner_login"] != device["login"]:
@@ -79,7 +101,9 @@ async def decide(store, identity, approval_id, decision):
             if row["decision_id"]:
                 if (row["decision_id"], row["state"]) != (decision.decision_id, state):
                     raise Rejected(409, "decision_conflict")
-                return DecisionReceipt(decision_id=row["decision_id"], card=card(row), decided_at=row["decided_at"])
+                return receipt(row)
+            if real and job["state"] == "cancelled":
+                raise Rejected(409, "decision_conflict")
             if row["state"] == "pending" and now < row["expires_at"]:
                 saved = await conn.fetchrow("""
                     UPDATE client_approvals SET state=$2,decision_id=$3,decided_at=$4
@@ -87,7 +111,7 @@ async def decide(store, identity, approval_id, decision):
                     """, approval_id, state, decision.decision_id, now)
                 await audit(conn, saved, device, "approval." + decision.decision, identity.nonce,
                             decision.decision_id)
-                return DecisionReceipt(decision_id=decision.decision_id, card=card(saved), decided_at=now)
+                return receipt(saved)
             if row["state"] == "pending":
                 await expire(conn, row, device)
     except asyncpg.UniqueViolationError as error:

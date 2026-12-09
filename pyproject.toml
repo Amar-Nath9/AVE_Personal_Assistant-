@@ -18,4 +18,4 @@ members = ["shared", "hub", "node-daemon", "evals"]
 [tool.pytest.ini_options]
 testpaths = ["evals/tests"]
 asyncio_mode = "auto"
-markers = ["deployment: Compose or live tailnet acceptance"]
+markers = ["deployment: Compose or live tailnet acceptance", "privacy_model: provisioned offline Presidio model"]

@@ -4,7 +4,7 @@ import asyncio
 from fastapi import APIRouter, Request, WebSocket
 from starlette.requests import ClientDisconnect
 
-from ave_shared.client import ApprovalDecision, ApprovalRequestCard, DecisionReceipt, PreviewRequest, VoiceNoteResponse
+from ave_shared.client import ApprovalDecision, ApprovalRequestCard, PreviewRequest, VoiceNoteResponse
 from ave_shared.client import decode, uuid4_value
 from . import approval_store, voice_service
 from .auth import Rejected
@@ -92,7 +92,7 @@ async def preview(request: Request):
     return await approval_store.preview(state.store, identity, payload.target_device_id)
 
 
-@router.post("/v1/approvals/{approval_id}/decide", response_model=DecisionReceipt)
+@router.post("/v1/approvals/{approval_id}/decide")
 async def decide(approval_id: str, request: Request):
     from ave_shared.client import canonical_uuid
 
@@ -102,4 +102,5 @@ async def decide(approval_id: str, request: Request):
     except ValueError:
         raise Rejected(404, "not_found") from None
     return await approval_store.decide(request.app.state.store, identity, identifier,
-                                       await parse(request, ApprovalDecision))
+                                       await parse(request, ApprovalDecision),
+                                       operator=request.headers.getlist("X-AVE-Contract") == ["operator_v1"])

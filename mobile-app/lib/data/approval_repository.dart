@@ -1,6 +1,7 @@
 import 'package:dio/dio.dart';
 
 import '../models/client_wire.dart';
+import '../models/wire_codec.dart';
 import 'credentials.dart';
 import 'hub_transport.dart';
 
@@ -19,7 +20,7 @@ class ApprovalRepository {
       body: decision.toJson(),
       cancel: cancel,
     );
-    final receipt = WireModel.decode('DecisionReceipt', raw) as DecisionReceipt;
+    final receipt = DecisionReceipt.parse(decodeObject(raw), operator: true);
     final expected = decision.decision == 'approve' ? 'approved' : 'denied';
     if (receipt.decisionId != decision.decisionId ||
         receipt.card.state != expected ||

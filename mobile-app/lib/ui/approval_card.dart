@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:flutter/material.dart';
 
 import '../features/approval_controller.dart';
@@ -26,7 +28,24 @@ class ApprovalCard extends StatelessWidget {
               style: Theme.of(context).textTheme.titleMedium,
             ),
             Text('Target ${card.targetDeviceId}'),
-            const Text('High risk · preview'),
+            Text(
+              card.details == null
+                  ? 'High risk · preview'
+                  : 'High risk · ${card.action}',
+            ),
+            if (card.details case final details?)
+              ConstrainedBox(
+                constraints: const BoxConstraints(maxHeight: 180),
+                child: SingleChildScrollView(
+                  child: SelectableText(
+                    const JsonEncoder.withIndent('  ').convert({
+                      'details': details,
+                      'resources': card.resources,
+                      'digest': card.actionSha256,
+                    }),
+                  ),
+                ),
+              ),
             Text(
               pending
                   ? (seconds == 0

@@ -8,6 +8,7 @@ import '../data/credentials.dart';
 import '../data/hub_transport.dart';
 import '../models/client_state.dart';
 import '../models/client_wire.dart';
+import '../models/wire_codec.dart';
 
 class SessionController extends ChangeNotifier {
   SessionController(this.storage, this.chat, {double Function()? jitter})
@@ -20,6 +21,11 @@ class SessionController extends ChangeNotifier {
   SessionState get state => _state;
   final _frames = StreamController<WireModel>.broadcast(sync: true);
   Stream<WireModel> get frames => _frames.stream;
+  final _notices = <String, JobNotice>{};
+  final _closedJobs = <String>{};
+  bool closedJob(String id) => _closedJobs.contains(id);
+  List<JobNotice> get notices => List.unmodifiable(_notices.values);
+  bool get operator => PrivateHubTransport.operatorSocket(_socket);
   HubSocket? _socket;
   Credentials? _active;
   Timer? _retry;
@@ -34,6 +40,10 @@ class SessionController extends ChangeNotifier {
 
   void _show(SessionPhase phase, {bool clear = false, String? error}) {
     if (_ended) return;
+    if (clear) {
+      _notices.clear();
+      _closedJobs.clear();
+    }
     _state = SessionState(
       phase,
       devices: clear ? null : state.devices,
@@ -142,7 +152,16 @@ class SessionController extends ChangeNotifier {
       _frames.add(ready);
       _show(SessionPhase.online);
       while (await incoming.moveNext() && generation == _generation) {
-        final payload = chat.decodeFrame(incoming.current).payload;
+        final payload = chat
+            .decodeFrame(incoming.current, operator: operator)
+            .payload;
+        if (payload is JobNotice) {
+          _notices[payload.jobId] = payload;
+          _closedJobs.add(payload.jobId);
+          if (_closedJobs.length > 128) _closedJobs.remove(_closedJobs.first);
+          if (_notices.length > 64) _notices.remove(_notices.keys.first);
+          notifyListeners();
+        }
         if (payload is DevicePresenceSnapshot) {
           _state = SessionState(SessionPhase.online, devices: payload);
           notifyListeners();
@@ -192,10 +211,62 @@ class SessionController extends ChangeNotifier {
     );
   }
 
-  void send(ChatRequest request) {
+  Future<Map<String, Object?>?> cloudProvider() async {
+    final transport = chat.transport;
+    if (!operator || transport is! PrivateHubTransport) return null;
+    final epoch = credentialEpoch;
+    final view = await transport.cloudProvider(await auth());
+    if (epoch != credentialEpoch) {
+      throw const HubFailure(401, 'credentials_rotated');
+    }
+    fields(view, const {'provider', 'origin'});
+    if (view['provider'] == 'off' && view['origin'] == null) return null;
+    oneOf(const ['openai', 'anthropic'])(view['provider']);
+    final uri = Uri.parse(text(1, 256)(view['origin']));
+    require(
+      uri.scheme == 'https' &&
+          uri.host.isNotEmpty &&
+          uri.userInfo.isEmpty &&
+          uri.path.isEmpty &&
+          !uri.hasQuery &&
+          !uri.hasFragment,
+    );
+    return view;
+  }
+
+  Future<String> submitJob(Map<String, Object?> body) async {
+    if (!operator) throw const HubFailure(0, 'operator_unavailable');
+    final epoch = credentialEpoch;
+    final result = await chat.transport.post(
+      await auth(),
+      '/v1/jobs',
+      body: body,
+      limit: 4096,
+    );
+    if (epoch != credentialEpoch) {
+      throw const HubFailure(401, 'credentials_rotated');
+    }
+    return id(decodeObject(result)['job_id']);
+  }
+
+  Future<void> acknowledgeJob(String jobId) async {
+    final epoch = credentialEpoch;
+    await chat.transport.post(
+      await auth(),
+      '/v1/jobs/$jobId/ack',
+      body: {'job_id': jobId},
+      limit: 4096,
+    );
+    if (epoch == credentialEpoch) {
+      _notices.remove(jobId);
+      notifyListeners();
+    }
+  }
+
+  void send(ChatRequest request, {Map<String, Object?>? release}) {
     final socket = _socket;
     if (!state.online || socket == null) throw const HubFailure(0, 'offline');
-    chat.send(socket, request);
+    chat.send(socket, request, release: release);
   }
 
   void pause() {

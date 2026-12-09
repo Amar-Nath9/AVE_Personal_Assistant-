@@ -17,6 +17,9 @@ from .voice_service import worker as speech_worker
 from .knowledge_routes import router as knowledge_router
 from .projection import Projection
 from .auth import Rejected
+from . import actor, job_worker, router as routing
+from .app_mcp import Registry
+from .operator_routes import router as operator_router
 from .presence import Sweeper
 from .routes import error_response, router, STORAGE_ERRORS
 from .settings import Settings
@@ -24,7 +27,8 @@ from .store import Store
 
 
 def create_app(settings=None, *, pool=None, clock=time.time, vector_client=None, encode_query=None,
-               chat_tokens=ollama_tokens, voice_worker=speech_worker):
+               chat_tokens=ollama_tokens, voice_worker=speech_worker, registry=None,
+               propose=None, scrubber=routing.presidio, cloud_call=routing.cloud_http):
     settings = settings or Settings.from_environment()
 
     def setup(app, db_pool):
@@ -53,11 +57,13 @@ def create_app(settings=None, *, pool=None, clock=time.time, vector_client=None,
             app.state.projection = Projection(db_pool, client, settings.owner_login)
             worker = asyncio.create_task(app.state.projection.run())
         approval_task = asyncio.create_task(approvals_loop(db_pool))
+        job_task = asyncio.create_task(job_worker.work_forever(app.state))
         try:
             yield
         finally:
             approval_task.cancel()
-            await asyncio.gather(approval_task, return_exceptions=True)
+            job_task.cancel()
+            await asyncio.gather(approval_task, job_task, return_exceptions=True)
             if worker is not None:
                 worker.cancel()
                 await asyncio.gather(worker, return_exceptions=True)
@@ -75,6 +81,11 @@ def create_app(settings=None, *, pool=None, clock=time.time, vector_client=None,
     app.state.chat_tokens = chat_tokens
     app.state.voice_worker = voice_worker
     app.state.voice_slot = asyncio.Lock()
+    app.state.registry = registry if registry is not None else Registry.load(settings)
+    app.state.propose = propose or (lambda job, facts: actor.local_proposals(settings, job, facts))
+    app.state.planning_slot = asyncio.Semaphore(2)
+    app.state.scrubber = scrubber
+    app.state.cloud_call = cloud_call
     app.state.encode_query = encode_query or Encoder(os.getenv('AVE_MODEL_DIR')).query
     if pool is not None:
         setup(app, pool)
@@ -91,4 +102,5 @@ def create_app(settings=None, *, pool=None, clock=time.time, vector_client=None,
     app.include_router(router)
     app.include_router(knowledge_router)
     app.include_router(client_router)
+    app.include_router(operator_router)
     return app

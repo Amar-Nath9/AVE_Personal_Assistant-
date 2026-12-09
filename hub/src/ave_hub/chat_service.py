@@ -70,9 +70,19 @@ async def ollama_tokens(settings, query, evidence):
     raise Rejected(503, "unavailable")
 
 
-async def stream(state, identity, scopes, request):
+async def stream(state, identity, scopes, request, consent=None):
     try:
         async with asyncio.timeout(60):
+            from .router import routed
+
+            direct = await routed(state, identity, scopes, request, consent)
+            if direct is not None:
+                await check_evidence(state.store, identity, scopes, [])
+                yield ChatStreamChunk(request_id=request.request_id, index=0, kind="token",
+                                      text=direct, citations=[]), []
+                yield ChatStreamChunk(request_id=request.request_id, index=1, kind="done",
+                                      text="", citations=[]), []
+                return
             response = await find(state.store, state.projection, state.encode_query, identity,
                                   KnowledgeSearchRequest(query=request.query, limit=5), admitted=True)
             citations = [citation_for(hit) for hit in response.hits]

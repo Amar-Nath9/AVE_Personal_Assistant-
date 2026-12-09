@@ -19,6 +19,13 @@ class Settings:
     voice_enabled: bool = False
     preview_enabled: bool = False
     speech_dir: Path = Path("/models/speech")
+    cloud_provider: str = "off"
+    cloud_url: str = ""
+    cloud_model: str = ""
+    cloud_key_file: str = ""
+    nlp_dir: str = "/models/privacy/en"
+    app_registry_file: str = ""
+    operator_dir: str = "/run/ave-operator"
 
     @classmethod
     def from_environment(cls) -> "Settings":
@@ -33,4 +40,9 @@ class Settings:
                    ollama_url=os.getenv("AVE_OLLAMA_URL", "http://ollama:11434").rstrip("/"),
                    voice_enabled=os.getenv("AVE_VOICE_ENABLED") == "true",
                    preview_enabled=os.getenv("AVE_PREVIEW_ENABLED") == "true",
-                   speech_dir=Path(os.getenv("AVE_SPEECH_DIR", "/models/speech")))
+                   speech_dir=Path(os.getenv("AVE_SPEECH_DIR", "/models/speech")),
+                   cloud_provider=os.getenv("AVE_CLOUD_PROVIDER", "off"),
+                   cloud_url=os.getenv("AVE_CLOUD_URL", ""), cloud_model=os.getenv("AVE_CLOUD_MODEL", ""),
+                   cloud_key_file=os.getenv("AVE_CLOUD_KEY_FILE", ""),
+                   nlp_dir=os.getenv("AVE_NLP_DIR", "/models/privacy/en"),
+                   app_registry_file=os.getenv("AVE_APP_REGISTRY_FILE", ""))

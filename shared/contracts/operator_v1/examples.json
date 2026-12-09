@@ -1,0 +1,151 @@
+{
+  "PolicyView": {
+    "action_mode": "STRICT",
+    "privacy_mode": "STRICT",
+    "version": 0
+  },
+  "PolicyUpdate": {
+    "action_mode": "TRUSTED_AUTO",
+    "privacy_mode": "ALLOW_CLOUD",
+    "expected_version": 0
+  },
+  "ToolCall": {
+    "tool": "email.send",
+    "args": {
+      "to": "friend",
+      "subject": "Hello",
+      "text": "See you soon"
+    }
+  },
+  "JobSubmit": {
+    "request_id": "00000000-0000-4000-8000-000000000001",
+    "target_device_id": "00000000-0000-4000-8000-000000000001",
+    "intent": "/run-listed",
+    "allowed_steps": [
+      {
+        "tool": "email.send",
+        "args": {
+          "to": "friend",
+          "subject": "Hello",
+          "text": "See you soon"
+        }
+      }
+    ]
+  },
+  "RealApprovalCard": {
+    "approval_id": "00000000-0000-4000-8000-000000000001",
+    "job_id": "00000000-0000-4000-8000-000000000001",
+    "target_device_id": "00000000-0000-4000-8000-000000000001",
+    "approver_device_id": "00000000-0000-4000-8000-000000000001",
+    "action_sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "action": "email.send",
+    "action_summary": "Review email.send",
+    "risk_tier": "high",
+    "created_at": "2026-12-09T12:00:00Z",
+    "expires_at": "2026-12-09T12:01:00Z",
+    "state": "pending",
+    "step_no": 0,
+    "details": {
+      "tool": "email.send",
+      "args": {
+        "to": "friend",
+        "subject": "Hello",
+        "text": "See you soon"
+      }
+    },
+    "resolved_resources": {
+      "friend": "friend@example.test"
+    },
+    "registry_digest": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+  },
+  "RealDecisionReceipt": {
+    "decision_id": "00000000-0000-4000-8000-000000000001",
+    "card": {
+      "approval_id": "00000000-0000-4000-8000-000000000001",
+      "job_id": "00000000-0000-4000-8000-000000000001",
+      "target_device_id": "00000000-0000-4000-8000-000000000001",
+      "approver_device_id": "00000000-0000-4000-8000-000000000001",
+      "action_sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "action": "email.send",
+      "action_summary": "Review email.send",
+      "risk_tier": "high",
+      "created_at": "2026-12-09T12:00:00Z",
+      "expires_at": "2026-12-09T12:01:00Z",
+      "state": "approved",
+      "step_no": 0,
+      "details": {
+        "tool": "email.send",
+        "args": {
+          "to": "friend",
+          "subject": "Hello",
+          "text": "See you soon"
+        }
+      },
+      "resolved_resources": {
+        "friend": "friend@example.test"
+      },
+      "registry_digest": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+    },
+    "decided_at": "2026-12-09T12:00:00Z"
+  },
+  "CloudRelease": {
+    "provider": "openai",
+    "origin": "https://models.example.test"
+  },
+  "OperatorChatFrame": {
+    "v": 1,
+    "type": "chat.request",
+    "payload": {
+      "nonce": "00000000-0000-4000-8000-000000000001",
+      "timestamp": 1796817600,
+      "request": {
+        "request_id": "00000000-0000-4000-8000-000000000001",
+        "query": "/cloud compare A || B"
+      },
+      "cloud_release": {
+        "provider": "openai",
+        "origin": "https://models.example.test"
+      }
+    }
+  },
+  "RealApprovalFrame": {
+    "v": 1,
+    "type": "approval.card",
+    "payload": {
+      "approval_id": "00000000-0000-4000-8000-000000000001",
+      "job_id": "00000000-0000-4000-8000-000000000001",
+      "target_device_id": "00000000-0000-4000-8000-000000000001",
+      "approver_device_id": "00000000-0000-4000-8000-000000000001",
+      "action_sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "action": "email.send",
+      "action_summary": "Review email.send",
+      "risk_tier": "high",
+      "created_at": "2026-12-09T12:00:00Z",
+      "expires_at": "2026-12-09T12:01:00Z",
+      "state": "pending",
+      "step_no": 0,
+      "details": {
+        "tool": "email.send",
+        "args": {
+          "to": "friend",
+          "subject": "Hello",
+          "text": "See you soon"
+        }
+      },
+      "resolved_resources": {
+        "friend": "friend@example.test"
+      },
+      "registry_digest": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+    }
+  },
+  "JobTerminalFrame": {
+    "v": 1,
+    "type": "job.terminal",
+    "payload": {
+      "job_id": "00000000-0000-4000-8000-000000000001",
+      "state": "completed",
+      "updated_at": "2026-12-09T12:00:00Z",
+      "error": null
+    }
+  }
+}

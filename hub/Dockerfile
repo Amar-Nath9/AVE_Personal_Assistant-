@@ -11,7 +11,11 @@ COPY evals/pyproject.toml evals/pyproject.toml
 COPY shared/src shared/src
 COPY hub/src hub/src
 ARG AVE_WITH_VOICE=0
-RUN if [ "$AVE_WITH_VOICE" = 1 ]; then uv sync --locked --no-dev --no-editable --package ave-hub --extra voice; else uv sync --locked --no-dev --no-editable --package ave-hub; fi
+ARG AVE_WITH_PRIVACY=0
+RUN set --; \
+    if [ "$AVE_WITH_VOICE" = 1 ]; then set -- "$@" --extra voice; fi; \
+    if [ "$AVE_WITH_PRIVACY" = 1 ]; then set -- "$@" --extra privacy; fi; \
+    uv sync --locked --no-dev --no-editable --package ave-hub "$@"
 
 FROM python:3.12-slim
 WORKDIR /app

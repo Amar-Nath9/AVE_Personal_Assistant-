@@ -15,18 +15,25 @@ class ChatRepository {
   Future<HubSocket> connect(Credentials credentials) =>
       transport.connect(credentials);
 
-  ClientWsFrame decodeFrame(Object? event) {
+  ClientWsFrame decodeFrame(Object? event, {bool operator = false}) {
     if (event is! String || utf8.encode(event).length > 524288) {
       throw const FormatException('Invalid hub frame');
     }
-    final frame = ClientWsFrame.fromJson(decodeObject(event));
+    final frame = ClientWsFrame.fromJson(
+      decodeObject(event),
+      operator: operator,
+    );
     if (frame.type == 'chat.request') {
       throw const FormatException('Wrong frame direction');
     }
     return frame;
   }
 
-  void send(HubSocket socket, ChatRequest request) {
+  void send(
+    HubSocket socket,
+    ChatRequest request, {
+    Map<String, Object?>? release,
+  }) {
     socket.send(
       jsonEncode({
         'v': 1,
@@ -35,6 +42,8 @@ class ChatRepository {
           'nonce': nonce(),
           'timestamp': clock().millisecondsSinceEpoch ~/ 1000,
           'request': request.toJson(),
+          if (release != null && PrivateHubTransport.operatorSocket(socket))
+            'cloud_release': release,
         },
       }),
     );

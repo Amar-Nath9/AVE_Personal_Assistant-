@@ -11,6 +11,8 @@ from fastapi import WebSocketDisconnect
 from ave_shared.client import (ApprovalRequestCard, ChatFrame, ClientError, ClientWsFrame, DevicePresenceSnapshot,
                                DeviceSummary, Ready, decode)
 from ave_shared.models import DeviceOS, DeviceStatus
+from ave_shared.operator_v1 import JobNotice, OperatorChatFrame, RealApprovalCard
+from . import job_store
 from .approval_store import card, WRITE
 from .auth import Rejected
 from .chat_service import check_evidence, stream
@@ -25,11 +27,14 @@ class CloseSession(Exception):
 
 
 class Session:
-    def __init__(self, socket, identity):
+    def __init__(self, socket, identity, operator=False):
         self.socket = socket
         self.state = socket.app.state
         self.store = self.state.store
         self.identity = identity
+        self.operator = operator
+        self.notice_cursor = None
+        self.notice_ids = set()
         self.queue = asyncio.Queue(maxsize=64)
         self.abort = asyncio.Event()
         self.chat = None
@@ -79,7 +84,11 @@ class Session:
             else:
                 try:
                     async with self.store.pool.acquire() as conn:
-                        scopes = CHAT_SCOPES | WRITE if isinstance(payload, ApprovalRequestCard) else CHAT_SCOPES
+                        scopes = CHAT_SCOPES
+                        if isinstance(payload, (ApprovalRequestCard, RealApprovalCard)):
+                            scopes = scopes | WRITE
+                        if isinstance(payload, JobNotice):
+                            scopes = scopes | job_store.READ
                         await self.store.check_client(self.identity, scopes, conn)
                 except Rejected:
                     if tag == "error" and payload.code == "interrupted":
@@ -121,12 +130,25 @@ class Session:
                 if allowed_approvals and not allowed:
                     raise CloseSession(1008)
                 allowed_approvals = allowed
+                installed = self.operator and await conn.fetchval("SELECT to_regclass('agent_jobs') IS NOT NULL")
                 cards = await conn.fetch("""
                     SELECT a.* FROM client_approvals a JOIN devices d ON d.device_id=a.target_device_id
                     WHERE a.approver_device_id=$1 AND a.owner_login=$2 AND NOT d.revoked AND d.login=$2
                     AND (a.state='pending' OR a.expires_at>clock_timestamp()-interval '60 seconds')
+                    AND (a.action='preview.script' OR $3)
                     ORDER BY a.created_at DESC LIMIT 64
-                    """, caller["device_id"], owner) if allowed else []
+                    """, caller["device_id"], owner, installed) if allowed else []
+                real_cards = {}
+                if installed:
+                    for row in cards:
+                        if row["action"] != "preview.script":
+                            job = await conn.fetchrow("SELECT plan,state FROM agent_jobs WHERE job_id=$1", row["job_id"])
+                            if job["state"] != "cancelled" or row["state"] != "pending":
+                                real_cards[row["approval_id"]] = job_store.real_card(
+                                    row, json.loads(job["plan"])[row["step_no"]])
+                    cards = [row for row in cards if row["action"] == "preview.script" or row["approval_id"] in real_cards]
+                if installed and job_store.READ.issubset(set(caller["scopes"]).intersection(self.identity.claims.scopes)):
+                    await self.poll_job_notices(conn, owner, caller["device_id"])
                 now = await conn.fetchval("SELECT clock_timestamp()")
             if len(devices) > 1024:
                 self.enqueue("error", ClientError(request_id=None, code="limit_exceeded"))
@@ -138,15 +160,26 @@ class Session:
             for row in cards:
                 old = (previous_cards or {}).get(row["approval_id"])
                 if old != row["state"]:
-                    self.enqueue("approval.card", card(row))
-            if previous_cards and any(state == "pending" and key not in known for key, state in previous_cards.items()):
+                    self.enqueue("approval.card", real_cards.get(row["approval_id"]) or card(row))
+            if not installed and previous_cards and any(state == "pending" and key not in known for key, state in previous_cards.items()):
                 raise CloseSession(1013)
             previous_devices, previous_cards = devices, known
             await asyncio.sleep(1)
 
-    async def generate(self, request):
+    async def poll_job_notices(self, conn, owner, device):
+        notices = await job_store.poll_notices(conn, owner, device, self.notice_cursor)
+        for notice in notices:
+            if notice.job_id not in self.notice_ids:
+                if len(self.notice_ids) >= 2048:
+                    raise CloseSession(1013)
+                self.enqueue("job.terminal", notice)
+                self.notice_ids.add(notice.job_id)
+        tail = notices[-1] if len(notices) == 32 else None
+        self.notice_cursor = (tail.updated_at, tail.job_id) if tail else None
+
+    async def generate(self, request, consent=None):
         try:
-            async with aclosing(stream(self.state, self.identity, CHAT_SCOPES, request)) as chunks:
+            async with aclosing(stream(self.state, self.identity, CHAT_SCOPES, request, consent)) as chunks:
                 async for chunk, evidence in chunks:
                     self.enqueue("chat.chunk", chunk, evidence)
         except Rejected as error:
@@ -169,8 +202,8 @@ class Session:
             if len(body.encode("utf-8")) > 8192:
                 raise CloseSession(1009)
             try:
-                frame = decode(ClientWsFrame, body)
-                if not isinstance(frame, ChatFrame):
+                frame = decode(OperatorChatFrame if self.operator else ClientWsFrame, body)
+                if not isinstance(frame, (ChatFrame, OperatorChatFrame)):
                     raise ValueError("Wrong direction")
             except (ValueError, RecursionError):
                 raise CloseSession(1007) from None
@@ -188,7 +221,7 @@ class Session:
                     raise CloseSession(1013)
                 self.used.add(request.request_id)
                 self.active_request = request.request_id
-                self.chat = asyncio.create_task(self.generate(request))
+                self.chat = asyncio.create_task(self.generate(request, getattr(admission, "cloud_release", None)))
             except Rejected as error:
                 self.enqueue("error", ClientError(request_id=request.request_id, code=error.code))
 
@@ -226,8 +259,9 @@ async def client_socket(socket):
     except STORAGE_ERRORS:
         await socket.send_denial_response(error_response(Rejected(503, "unavailable")))
         return
-    await socket.accept()
-    session = Session(socket, identity)
+    operator = "ave.operator.v1" in socket.scope.get("subprotocols", ())
+    await socket.accept(subprotocol="ave.operator.v1" if operator else None)
+    session = Session(socket, identity, operator)
     session.enqueue("ready", Ready(connection_id=uuid4(), server_time=datetime.now(timezone.utc)))
     try:
         await session.run()
