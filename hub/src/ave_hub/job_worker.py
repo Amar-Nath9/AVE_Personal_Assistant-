@@ -1,5 +1,6 @@
 """Leased background execution with a durable reservation before effects."""
 import asyncio
+from datetime import datetime, timedelta, timezone
 import json
 import logging
 from uuid import uuid4
@@ -8,10 +9,12 @@ import asyncpg
 
 from ave_shared.client import decode
 from ave_shared.operator_v1 import ToolCall
+from ave_shared.operator_v2 import Dispatch, DispatchFrame, Lookup, LookupFrame, MUTATING, NODE_TOOLS, Resolved, ToolCallV2
 from . import approval_store, job_store as jobs, policy
 from .app_mcp import Applied, canonical
 from .auth import Rejected
 from .privacy import PrivacyBlocked, Vault
+from .operator_policy import email_connector_call
 
 logger = logging.getLogger(__name__)
 
@@ -44,7 +47,7 @@ async def locked(conn, claimed):
 
 def plan_entry(row):
     entry = json.loads(row["plan"])[row["step"]]
-    return entry, decode(ToolCall, canonical(entry["call"]))
+    return entry, decode(ToolCallV2 if row.get("contract_version", 1) == 2 else ToolCall, canonical(entry["call"]))
 
 
 async def step_for(conn, row):
@@ -63,6 +66,9 @@ def permissions(mode, row, requester, target, call, now):
         raise Rejected(403, "forbidden")
     if now >= row["authorized_until"]:
         raise Rejected(410, "expired")
+    if (call.tool in NODE_TOOLS and email_connector_call(call) is None
+            and not {"node:connect", "node:execute"} <= set(target["scopes"])):
+        raise Rejected(403, "forbidden")
     scopes = jobs.WRITE
     if policy.require_review(mode, call.tool):
         scopes = scopes | jobs.APPROVE
@@ -102,9 +108,10 @@ async def prepare(state, claimed, *, retry=False, grant=False):
         approval = await approval_for(conn, row)
         now = await conn.fetchval("SELECT clock_timestamp()")
         entry, call = plan_entry(row)
-        binding = state.registry.get(row["target"], call.tool)
+        connector = email_connector_call(call)
+        binding = state.registry.get(row["target"], connector.tool if connector else call.tool)
         # A reserved write is reconciled before checking permission to retry it.
-        if step["phase"] == "reserved" and call.tool in policy.WRITES and not (retry or grant):
+        if step["phase"] == "reserved" and call.tool in (policy.WRITES | MUTATING) and not (retry or grant):
             # Receipt lookup is also an egress operation. Revocation or a policy change can block it.
             try:
                 if jobs.entry_for(state, mode, row["intent"], row["target"], call) != entry:
@@ -148,7 +155,7 @@ async def prepare(state, claimed, *, retry=False, grant=False):
                         raise Rejected(403, "forbidden")
                     await jobs.transition(conn, row, "awaiting_approval")
                     return None
-            if not grant and call.tool in policy.WRITES and step["phase"] == "ready":
+            if not grant and call.tool in (policy.WRITES | NODE_TOOLS) and step["phase"] == "ready":
                 await conn.execute("UPDATE job_steps SET phase='reserved' WHERE job_id=$1 AND step_no=$2",
                                    row["job_id"], row["step"])
                 await jobs.audit(conn, "job.reserve", requester, job=row["job_id"], step=row["step"])
@@ -220,16 +227,76 @@ async def run_once(state):
         await asyncio.gather(keeper, return_exceptions=True)
 
 
+async def execute_node(state, row, step, call, entry, recovering):
+    target = row["target"]
+    key = {"effect_id": step["effect_id"], "digest": step["digest"]}
+    mutating = call.tool in MUTATING
+    try:
+        if recovering:
+            frame = LookupFrame(v=1, type="lookup", payload=Lookup(**key))
+            receipt = await state.executor_gateway.exchange(state, target, frame, call.tool)
+            if receipt.state == "applied":
+                await complete(state, row, step, receipt=str(step["effect_id"]), summary=receipt.outcome)
+                return
+            if receipt.state != "absent":
+                await complete(state, row, step, error="effect_unknown")
+                return
+        if not await prepare(state, row, retry=True, grant=True):
+            return
+        async with state.store.pool.acquire() as conn:
+            expires = await conn.fetchval("""
+                SELECT LEAST(j.authorized_until,j.lease_until,a.expires_at)
+                FROM agent_jobs j LEFT JOIN client_approvals a ON a.job_id=j.job_id AND a.step_no=j.step
+                WHERE j.job_id=$1 AND j.lease_id=$2
+            """, row["job_id"], row["lease_id"])
+        if expires is None:
+            return
+        payload = Dispatch(**key, job_id=row["job_id"], step_no=row["step"], lease_id=row["lease_id"],
+                           expires_at=expires, call=call,
+                           binding=Resolved(target_device_id=target, approver_device_id=row["requester"],
+                                            resources=entry["resolved_resources"], registry_digest=entry["registry_digest"]))
+        frame = DispatchFrame(v=1, type="dispatch", payload=payload)
+        timeout = max(0, (expires - datetime.now(timezone.utc)).total_seconds())
+        result = await state.executor_gateway.exchange(state, target, frame, call.tool, timeout=min(timeout, 30))
+        if result.status != "ok":
+            await complete(state, row, step, error={"blocked": "policy_blocked", "unknown": "effect_unknown",
+                                                     "unavailable": "unavailable"}[result.status])
+            return
+        if result.data.tool != call.tool:
+            raise ValueError("Wrong result tool")
+        if not mutating:
+            outputs = state.operator_outputs
+            if len(outputs) >= 128:
+                outputs.pop(next(iter(outputs)))
+            outputs[row["job_id"], row["step"]] = (step["effect_id"], result.data,
+                                                   datetime.now(timezone.utc) + timedelta(seconds=60))
+        await complete(state, row, step, receipt=str(step["effect_id"]), summary=getattr(result.data, "outcome", "Read"))
+    except Rejected as error:
+        await complete(state, row, step, error=("effect_unknown" if recovering or mutating else
+                                                error.code if error.code in {"policy_blocked", "expired", "forbidden"}
+                                                else "unavailable"))
+    except (TimeoutError, OSError, RuntimeError, ValueError):
+        # A first lost mutation reply leaves the reservation for receipt reconciliation.
+        if recovering or not mutating:
+            await complete(state, row, step, error="effect_unknown" if recovering else "unavailable")
+
+
 async def execute(state, row):
     work = await prepare(state, row)
     if work is None:
         return True
     row, step, call, binding, entry, recovering = work
+    connector = email_connector_call(call)
+    if call.tool in NODE_TOOLS and connector is None:
+        await execute_node(state, row, step, call, entry, recovering)
+        return True
+    if connector:
+        call = connector
     write = call.tool in policy.WRITES
     if recovering:
-        found = await receipt(state, binding, step, entry["registry_digest"])
+        found = await receipt(state, binding, step, binding.fingerprint if connector and binding else entry["registry_digest"])
         if isinstance(found, Applied):
-            await complete(state, row, step, receipt=found.receipt_id, summary="Applied")
+            await complete(state, row, step, receipt=found.receipt_id, summary="accepted" if connector else "Applied")
             return True
         if not found or found.state != "definitively_absent":
             await complete(state, row, step, error="effect_unknown")
@@ -257,8 +324,10 @@ async def execute(state, row):
                     "expires_at": min(row["authorized_until"], row["lease_until"]).isoformat()}
         if not write and not await prepare(state, row, retry=True):
             return True
-        applied, summary = await state.registry.apply(binding, call, entry["resolved_resources"],
-                                                      metadata if write else None)
+        resolved = {connector.args.to: entry["resolved_resources"]["destination"]} if connector else entry["resolved_resources"]
+        applied, summary = await state.registry.apply(binding, call, resolved, metadata if write else None)
+        if connector:
+            summary = "accepted"
         if write and (not isinstance(applied, Applied) or applied.effect_id != step["effect_id"]):
             raise ValueError("Mismatched receipt")
         await complete(state, row, step, receipt=applied.receipt_id if applied else str(step["effect_id"]),

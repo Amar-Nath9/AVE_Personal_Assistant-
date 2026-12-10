@@ -21,6 +21,7 @@ from . import actor, job_worker, router as routing
 from .app_mcp import Registry
 from .operator_routes import router as operator_router
 from .presence import Sweeper
+from . import clipboard_relay, execution_gateway, operator_policy, vision_release
 from .routes import error_response, router, STORAGE_ERRORS
 from .settings import Settings
 from .store import Store
@@ -84,6 +85,10 @@ def create_app(settings=None, *, pool=None, clock=time.time, vector_client=None,
     app.state.registry = registry if registry is not None else Registry.load(settings)
     app.state.propose = propose or (lambda job, facts: actor.local_proposals(settings, job, facts))
     app.state.planning_slot = asyncio.Semaphore(2)
+    app.state.executor_gateway = execution_gateway.Gateway()
+    app.state.clipboard_relay = clipboard_relay.Relay()
+    app.state.node_registry = operator_policy.NodeRegistry.load(settings.operator_dir)
+    app.state.operator_outputs = {}
     app.state.scrubber = scrubber
     app.state.cloud_call = cloud_call
     app.state.encode_query = encode_query or Encoder(os.getenv('AVE_MODEL_DIR')).query
@@ -103,4 +108,7 @@ def create_app(settings=None, *, pool=None, clock=time.time, vector_client=None,
     app.include_router(knowledge_router)
     app.include_router(client_router)
     app.include_router(operator_router)
+    app.include_router(execution_gateway.router)
+    app.include_router(clipboard_relay.router)
+    app.include_router(vision_release.router)
     return app

@@ -39,6 +39,8 @@ services:
       AVE_CLOUD_MODEL: "${AVE_CLOUD_MODEL:-}"
       AVE_CLOUD_KEY_FILE: "${AVE_CLOUD_KEY_FILE:-}"
       AVE_NLP_DIR: "${AVE_NLP_DIR:-/models/privacy/en}"
+      AVE_VISION_MODEL: "${AVE_VISION_MODEL:-}"
+      AVE_NODE_REGISTRY_FILE: "${AVE_NODE_REGISTRY_FILE:-}"
       AVE_APP_REGISTRY_FILE: "${AVE_APP_REGISTRY_FILE:-}"
       AVE_OWNER_LOGIN: ${AVE_OWNER_LOGIN:-}
       AVE_DATABASE_DSN_FILE: /run/secrets/runtime_dsn

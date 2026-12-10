@@ -4,7 +4,9 @@ from uuid import uuid4
 
 from ave_shared.client import decode
 from ave_shared.operator_v1 import JobNotice, JobResult, JobView, PolicyView, RealApprovalCard, StepResult, ToolCall
+from ave_shared.operator_v2 import JobSubmitV2, NODE_TOOLS, RealApprovalV2, ToolCallV2
 from . import actor, policy, reader
+from .operator_policy import email_connector_call
 from .app_mcp import canonical, digest
 from .auth import Rejected
 
@@ -24,10 +26,12 @@ def view(row):
                    total=len(json.loads(row["plan"])), updated_at=row["updated_at"], error=row["error"])
 
 
-def real_card(row, entry):
-    return RealApprovalCard(**{key: row[key] for key in RealApprovalCard.model_fields
+def real_card(row, entry, version=1):
+    model = RealApprovalV2 if version == 2 else RealApprovalCard
+    call = ToolCallV2 if version == 2 else ToolCall
+    return model(**{key: row[key] for key in model.model_fields
                               if key not in {"details", "resolved_resources", "registry_digest"}},
-                            details=decode(ToolCall, canonical(entry["call"])),
+                            details=decode(call, canonical(entry["call"])),
                             resolved_resources=entry["resolved_resources"], registry_digest=entry["registry_digest"])
 
 
@@ -101,8 +105,21 @@ async def existing_job(conn, requester, request, fingerprint):
 
 
 def entry_for(state, mode, intent, target, call):
+    if call.tool in NODE_TOOLS:
+        entry = state.node_registry.entry(mode, intent, target, call)
+        connector = email_connector_call(call)
+        if connector is not None:
+            binding = state.registry.get(target, connector.tool)
+            resources = policy.gate(mode, intent, connector, binding)
+            if resources.get(connector.args.to) != entry["resolved_resources"].get("destination"):
+                raise Rejected(403, "policy_blocked")
+            entry["registry_digest"] = digest([entry["registry_digest"], binding.fingerprint])
+        return entry
     binding = state.registry.get(target, call.tool)
     resources = policy.gate(mode, intent, call, binding)
+    if call.tool == "email.send":
+        state.node_registry.allow_message(mode, target, call.tool, call.args.to, "email",
+                                          resources[call.args.to], call.args.subject, call.args.text)
     return {"call": call.model_dump(mode="json", by_alias=True),
             "resolved_resources": resources, "registry_digest": binding.fingerprint}
 
@@ -110,7 +127,11 @@ def entry_for(state, mode, intent, target, call):
 async def submit(state, identity, request):
     await authorized(state, identity, WRITE)
     requester, owner = identity.claims.sub, identity.claims.login
-    fingerprint = digest(request.model_dump(mode="json", by_alias=True))
+    version = 2 if isinstance(request, JobSubmitV2) else 1
+    if version == 2 and request.intent != "/run-listed":
+        raise Rejected(422, "invalid_plan")
+    payload = request.model_dump(mode="json", by_alias=True)
+    fingerprint = digest(payload if version == 1 else {"version": version, "request": payload})
     try:
         async with state.store.pool.acquire() as conn:
             await state.store.check_client(identity, WRITE, conn)
@@ -126,8 +147,11 @@ async def submit(state, identity, request):
         facts = ()
         if request.intent != "/run-listed" and "knowledge:read" in identity.claims.scopes:
             facts = await reader.knowledge(state, identity, request.intent)
-        async with state.planning_slot:
-            proposed = await actor.plan(request, facts, state.propose)
+        if version == 2:
+            proposed = request.allowed_steps
+        else:
+            async with state.planning_slot:
+                proposed = await actor.plan(request, facts, state.propose)
         async with state.store.pool.acquire() as conn, conn.transaction():
             mode = await policy.current(conn, owner, lock=True)
             caller, target = await devices_for(conn, requester, request.target_device_id, lock=True)
@@ -149,10 +173,12 @@ async def submit(state, identity, request):
             if count >= 32:
                 raise Rejected(429, "busy")
             job = uuid4()
-            row = await conn.fetchrow("""
+            version_column = ",contract_version" if version == 2 else ""
+            version_value = ",2" if version == 2 else ""
+            row = await conn.fetchrow(f"""
                 INSERT INTO agent_jobs(job_id,owner_login,requester,target,request_id,request_hash,plan,
-                    intent,granted_scopes,authorized_until,state)
-                VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,to_timestamp($10),'queued') RETURNING *
+                    intent,granted_scopes,authorized_until,state{version_column})
+                VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,to_timestamp($10),'queued'{version_value}) RETURNING *
             """, job, owner, requester, request.target_device_id, request.request_id, fingerprint,
                 canonical(plan).decode(), request.intent, sorted(scopes), identity.claims.exp)
             for step, entry in enumerate(plan):

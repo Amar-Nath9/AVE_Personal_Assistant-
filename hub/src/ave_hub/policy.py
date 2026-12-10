@@ -3,6 +3,7 @@ import re
 import unicodedata
 
 from ave_shared.operator_v1 import PolicyView
+from ave_shared.operator_v2 import REVIEWED
 from .auth import Rejected
 from .privacy import SECRET
 
@@ -28,7 +29,7 @@ def check_text(value):
 
 
 def require_review(policy, tool):
-    return tool in WRITES and (tool != "tasks.complete" or policy.action_mode == "STRICT")
+    return tool in REVIEWED or (tool in WRITES and (tool != "tasks.complete" or policy.action_mode == "STRICT"))
 
 
 async def current(conn, owner, *, lock=False):

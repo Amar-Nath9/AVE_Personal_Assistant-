@@ -52,6 +52,7 @@ final class PrivateHubTransport implements HubTransport {
   final Clock clock;
   final NonceSource nonce;
   final Dio _http;
+  Credentials? _v2Credentials;
 
   int get timestamp => clock().millisecondsSinceEpoch ~/ 1000;
 
@@ -73,8 +74,11 @@ final class PrivateHubTransport implements HubTransport {
         uri.toString(),
         headers: headers(credentials),
         customClient: client,
-        protocols: const ['ave.operator.v1'],
+        protocols: const ['ave.operator.v2', 'ave.operator.v1'],
       ).timeout(const Duration(seconds: 10));
+      _v2Credentials = socket.protocol == 'ave.operator.v2'
+          ? credentials
+          : null;
       return _ChannelSocket(
         IOWebSocketChannel(socket),
         client,
@@ -96,7 +100,41 @@ final class PrivateHubTransport implements HubTransport {
   }
 
   static bool operatorSocket(HubSocket? socket) =>
-      socket is _ChannelSocket && socket.protocol == 'ave.operator.v1';
+      socket is _ChannelSocket &&
+      const {'ave.operator.v1', 'ave.operator.v2'}.contains(socket.protocol);
+
+  Future<String> submitOperatorJob(
+    Credentials credentials,
+    Map<String, Object?> payload,
+  ) async {
+    final raw = await post(credentials, '/v1/jobs', body: payload, limit: 8192);
+    return id(decodeObject(raw)['job_id']);
+  }
+
+  Future<Map<String, Object?>> operatorGet(
+    Credentials credentials,
+    String path,
+  ) async {
+    try {
+      final response = await _http.getUri<ResponseBody>(
+        credentials.origin.replace(path: path),
+        options: Options(
+          headers: headers(credentials),
+          responseType: ResponseType.stream,
+        ),
+      );
+      final bytes = <int>[];
+      await for (final chunk in response.data!.stream) {
+        if (bytes.length + chunk.length > 65536) {
+          throw const HubFailure(413, 'too_large');
+        }
+        bytes.addAll(chunk);
+      }
+      return decodeObject(utf8.decode(bytes));
+    } on DioException catch (error) {
+      throw HubFailure(error.response?.statusCode ?? 0, 'request_failed');
+    }
+  }
 
   Future<Map<String, Object?>> cloudProvider(Credentials credentials) async {
     try {
@@ -150,8 +188,11 @@ final class PrivateHubTransport implements HubTransport {
           headers: {
             ...headers(credentials),
             'X-Request-ID': ?requestId,
+            if (route.path == '/v1/jobs') 'X-AVE-Contract': 'operator_v2',
             if (route.path.startsWith('/v1/approvals/'))
-              'X-AVE-Contract': 'operator_v1',
+              'X-AVE-Contract': _v2Credentials?.matches(credentials) == true
+                  ? 'operator_v2'
+                  : 'operator_v1',
           },
         ),
         onSendProgress: progress,

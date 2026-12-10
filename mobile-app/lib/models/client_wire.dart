@@ -245,6 +245,12 @@ final class ApprovalRequestCard extends WireModel {
         'email.send',
         'tasks.complete',
         'node.run_script',
+        'message.send',
+        'accessibility.act',
+        'browser.click',
+        'browser.fill',
+        'desktop.click',
+        'desktop.type',
       ])(json['action']);
       integer(0, 7)(json['step_no']);
       hash(json['registry_digest']);
@@ -252,7 +258,7 @@ final class ApprovalRequestCard extends WireModel {
       validateTool(details);
       require(details['tool'] == json['action']);
       final resources = asObject(json['resolved_resources']);
-      require(resources.length <= 3);
+      require(resources.length <= 16);
       for (final entry in resources.entries) {
         alias(entry.key);
         codec.text(1, 160)(entry.value);
@@ -433,6 +439,12 @@ void validateTool(Map<String, Object?> call) {
     'tasks.list' => {'list'},
     'tasks.complete' => {'list', 'task'},
     'node.run_script' => {'script', 'sha256'},
+    'message.send' => {'channel', 'recipient', 'revision', 'body', 'subject'},
+    'accessibility.act' => {'app', 'control', 'operation', 'value'},
+    'browser.click' => {'site', 'control'},
+    'browser.fill' => {'site', 'control', 'value'},
+    'desktop.click' => {'surface', 'control'},
+    'desktop.type' => {'surface', 'control', 'value'},
     _ => throw const FormatException('Unknown tool'),
   };
   fields(args, keys);
@@ -440,7 +452,26 @@ void validateTool(Map<String, Object?> call) {
     switch (entry.key) {
       case 'limit':
         integer(1, 10)(entry.value);
-      case 'sha256':
+      case 'channel':
+        oneOf(const ['sms', 'whatsapp', 'email'])(entry.value);
+      case 'operation':
+        oneOf(const ['click', 'set_text'])(entry.value);
+      case 'body':
+        codec.text(1, 2048)(entry.value);
+      case 'value':
+        if (call['tool'] == 'accessibility.act' &&
+            args['operation'] != 'set_text') {
+          require(entry.value == null);
+        } else {
+          codec.text(1, 160)(entry.value);
+        }
+      case 'subject' when call['tool'] == 'message.send':
+        if (args['channel'] == 'email') {
+          codec.text(1, 160)(entry.value);
+        } else {
+          require(entry.value == null);
+        }
+      case 'revision' || 'sha256':
         hash(entry.value);
       case 'start' || 'end' || 'from':
         time(entry.value);

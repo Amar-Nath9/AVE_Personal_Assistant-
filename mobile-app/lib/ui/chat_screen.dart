@@ -1,4 +1,9 @@
+import '../data/node_bridge.dart';
+import '../data/hub_transport.dart';
+import 'browser_operator.dart';
+import 'node_settings.dart';
 import 'package:flutter/material.dart';
+import 'package:uuid/uuid.dart';
 
 import '../features/approval_controller.dart';
 import '../features/chat_controller.dart';
@@ -136,6 +141,34 @@ class _ChatScreenState extends State<ChatScreen> {
       appBar: AppBar(
         title: const Text('AVE'),
         actions: [
+          IconButton(
+            tooltip: 'Read desktop browser',
+            icon: const Icon(Icons.web_asset),
+            onPressed: () => Navigator.of(context).push(
+              MaterialPageRoute<void>(
+                builder: (_) => BrowserOperator(
+                  devices: devices
+                      .where(
+                        (device) =>
+                            device.status == 'online' && device.os != 'android',
+                      )
+                      .toList(),
+                  credentials: widget.session.storage,
+                  transport: PrivateHubTransport(DateTime.now, const Uuid().v4),
+                ),
+              ),
+            ),
+          ),
+          IconButton(
+            tooltip: 'Android node settings',
+            icon: const Icon(Icons.devices_other),
+            onPressed: () => Navigator.of(context).push(
+              MaterialPageRoute<void>(
+                builder: (_) =>
+                    NodeSettings(bridge: const PlatformNodeBridge()),
+              ),
+            ),
+          ),
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 12),
             child: Center(

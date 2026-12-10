@@ -142,10 +142,10 @@ class Session:
                 if installed:
                     for row in cards:
                         if row["action"] != "preview.script":
-                            job = await conn.fetchrow("SELECT plan,state FROM agent_jobs WHERE job_id=$1", row["job_id"])
-                            if job["state"] != "cancelled" or row["state"] != "pending":
+                            job = await conn.fetchrow("SELECT * FROM agent_jobs WHERE job_id=$1", row["job_id"])
+                            if job.get("contract_version", 1) <= self.operator and (job["state"] != "cancelled" or row["state"] != "pending"):
                                 real_cards[row["approval_id"]] = job_store.real_card(
-                                    row, json.loads(job["plan"])[row["step_no"]])
+                                    row, json.loads(job["plan"])[row["step_no"]], job.get("contract_version", 1))
                     cards = [row for row in cards if row["action"] == "preview.script" or row["approval_id"] in real_cards]
                 if installed and job_store.READ.issubset(set(caller["scopes"]).intersection(self.identity.claims.scopes)):
                     await self.poll_job_notices(conn, owner, caller["device_id"])
@@ -259,8 +259,9 @@ async def client_socket(socket):
     except STORAGE_ERRORS:
         await socket.send_denial_response(error_response(Rejected(503, "unavailable")))
         return
-    operator = "ave.operator.v1" in socket.scope.get("subprotocols", ())
-    await socket.accept(subprotocol="ave.operator.v1" if operator else None)
+    protocols = socket.scope.get("subprotocols", ())
+    operator = next((v for v in (2, 1) if f"ave.operator.v{v}" in protocols), 0)
+    await socket.accept(subprotocol=f"ave.operator.v{operator}" if operator else None)
     session = Session(socket, identity, operator)
     session.enqueue("ready", Ready(connection_id=uuid4(), server_time=datetime.now(timezone.utc)))
     try:

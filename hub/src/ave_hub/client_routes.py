@@ -103,4 +103,4 @@ async def decide(approval_id: str, request: Request):
         raise Rejected(404, "not_found") from None
     return await approval_store.decide(request.app.state.store, identity, identifier,
                                        await parse(request, ApprovalDecision),
-                                       operator=request.headers.getlist("X-AVE-Contract") == ["operator_v1"])
+                                       operator={("operator_v1",): 1, ("operator_v2",): 2}.get(tuple(request.headers.getlist("X-AVE-Contract")), 0))

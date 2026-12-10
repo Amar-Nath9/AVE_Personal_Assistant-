@@ -79,14 +79,20 @@ async def decide(store, identity, approval_id, decision, *, operator=False):
                 job = await conn.fetchrow("SELECT * FROM agent_jobs WHERE job_id=$1 FOR UPDATE", initial["job_id"])
                 await conn.fetchrow("SELECT * FROM job_steps WHERE job_id=$1 AND step_no=$2 FOR UPDATE",
                                     initial["job_id"], initial["step_no"])
+                version = job.get("contract_version", 1)
+                if version > operator:
+                    raise Rejected(403, "forbidden")
                 entry = json.loads(job["plan"])[initial["step_no"]]
             row = await conn.fetchrow("SELECT * FROM client_approvals WHERE approval_id=$1 FOR UPDATE", approval_id)
             from ave_shared.operator_v1 import RealDecisionReceipt
 
             def receipt(saved):
                 if real:
-                    return RealDecisionReceipt(decision_id=saved["decision_id"],
-                                               card=job_store.real_card(saved, entry), decided_at=saved["decided_at"])
+                    result = {"decision_id": saved["decision_id"], "card": job_store.real_card(saved, entry, version),
+                              "decided_at": saved["decided_at"]}
+                    if version == 2:
+                        return result
+                    return RealDecisionReceipt(**result)
                 return DecisionReceipt(decision_id=saved["decision_id"], card=card(saved), decided_at=saved["decided_at"])
             now = await conn.fetchval("SELECT clock_timestamp()")
             identity.check_token(int(store.clock()))

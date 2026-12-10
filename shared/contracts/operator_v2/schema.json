@@ -1,0 +1,2057 @@
+{
+  "$defs": {
+    "AccessibilityAction": {
+      "additionalProperties": false,
+      "properties": {
+        "args": {
+          "$ref": "#/$defs/AccessibilityArgs"
+        },
+        "tool": {
+          "const": "accessibility.act",
+          "title": "Tool",
+          "type": "string"
+        }
+      },
+      "required": [
+        "tool",
+        "args"
+      ],
+      "title": "AccessibilityAction",
+      "type": "object"
+    },
+    "AccessibilityArgs": {
+      "additionalProperties": false,
+      "properties": {
+        "app": {
+          "pattern": "^[a-z0-9_-]{1,64}$",
+          "title": "App",
+          "type": "string"
+        },
+        "control": {
+          "pattern": "^[a-z0-9_-]{1,64}$",
+          "title": "Control",
+          "type": "string"
+        },
+        "operation": {
+          "enum": [
+            "click",
+            "set_text"
+          ],
+          "title": "Operation",
+          "type": "string"
+        },
+        "value": {
+          "anyOf": [
+            {
+              "maxLength": 160,
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Value"
+        }
+      },
+      "required": [
+        "app",
+        "control",
+        "operation",
+        "value"
+      ],
+      "title": "AccessibilityArgs",
+      "type": "object"
+    },
+    "ActionResult": {
+      "additionalProperties": false,
+      "properties": {
+        "outcome": {
+          "const": "applied",
+          "title": "Outcome",
+          "type": "string"
+        },
+        "tool": {
+          "enum": [
+            "accessibility.act",
+            "browser.navigate",
+            "browser.click",
+            "browser.fill",
+            "desktop.click",
+            "desktop.type"
+          ],
+          "title": "Tool",
+          "type": "string"
+        }
+      },
+      "required": [
+        "tool",
+        "outcome"
+      ],
+      "title": "ActionResult",
+      "type": "object"
+    },
+    "AppArgs": {
+      "additionalProperties": false,
+      "properties": {
+        "app": {
+          "pattern": "^[a-z0-9_-]{1,64}$",
+          "title": "App",
+          "type": "string"
+        }
+      },
+      "required": [
+        "app"
+      ],
+      "title": "AppArgs",
+      "type": "object"
+    },
+    "BrowserClick": {
+      "additionalProperties": false,
+      "properties": {
+        "args": {
+          "$ref": "#/$defs/BrowserControlArgs"
+        },
+        "tool": {
+          "const": "browser.click",
+          "title": "Tool",
+          "type": "string"
+        }
+      },
+      "required": [
+        "tool",
+        "args"
+      ],
+      "title": "BrowserClick",
+      "type": "object"
+    },
+    "BrowserControlArgs": {
+      "additionalProperties": false,
+      "properties": {
+        "control": {
+          "pattern": "^[a-z0-9_-]{1,64}$",
+          "title": "Control",
+          "type": "string"
+        },
+        "site": {
+          "pattern": "^[a-z0-9_-]{1,64}$",
+          "title": "Site",
+          "type": "string"
+        }
+      },
+      "required": [
+        "site",
+        "control"
+      ],
+      "title": "BrowserControlArgs",
+      "type": "object"
+    },
+    "BrowserExtract": {
+      "additionalProperties": false,
+      "properties": {
+        "args": {
+          "$ref": "#/$defs/ExtractArgs"
+        },
+        "tool": {
+          "const": "browser.extract",
+          "title": "Tool",
+          "type": "string"
+        }
+      },
+      "required": [
+        "tool",
+        "args"
+      ],
+      "title": "BrowserExtract",
+      "type": "object"
+    },
+    "BrowserFill": {
+      "additionalProperties": false,
+      "properties": {
+        "args": {
+          "$ref": "#/$defs/BrowserFillArgs"
+        },
+        "tool": {
+          "const": "browser.fill",
+          "title": "Tool",
+          "type": "string"
+        }
+      },
+      "required": [
+        "tool",
+        "args"
+      ],
+      "title": "BrowserFill",
+      "type": "object"
+    },
+    "BrowserFillArgs": {
+      "additionalProperties": false,
+      "properties": {
+        "control": {
+          "pattern": "^[a-z0-9_-]{1,64}$",
+          "title": "Control",
+          "type": "string"
+        },
+        "site": {
+          "pattern": "^[a-z0-9_-]{1,64}$",
+          "title": "Site",
+          "type": "string"
+        },
+        "value": {
+          "maxLength": 160,
+          "minLength": 1,
+          "title": "Value",
+          "type": "string"
+        }
+      },
+      "required": [
+        "site",
+        "control",
+        "value"
+      ],
+      "title": "BrowserFillArgs",
+      "type": "object"
+    },
+    "BrowserNavigate": {
+      "additionalProperties": false,
+      "properties": {
+        "args": {
+          "$ref": "#/$defs/NavigateArgs"
+        },
+        "tool": {
+          "const": "browser.navigate",
+          "title": "Tool",
+          "type": "string"
+        }
+      },
+      "required": [
+        "tool",
+        "args"
+      ],
+      "title": "BrowserNavigate",
+      "type": "object"
+    },
+    "BrowserTab": {
+      "additionalProperties": false,
+      "properties": {
+        "args": {
+          "$ref": "#/$defs/Contract"
+        },
+        "tool": {
+          "const": "browser.tab",
+          "title": "Tool",
+          "type": "string"
+        }
+      },
+      "required": [
+        "tool",
+        "args"
+      ],
+      "title": "BrowserTab",
+      "type": "object"
+    },
+    "CalendarListArgs": {
+      "additionalProperties": false,
+      "properties": {
+        "calendar": {
+          "pattern": "^[a-z0-9_-]{1,64}$",
+          "title": "Calendar",
+          "type": "string"
+        },
+        "from": {
+          "format": "date-time",
+          "title": "From",
+          "type": "string"
+        },
+        "to": {
+          "format": "date-time",
+          "title": "To",
+          "type": "string"
+        }
+      },
+      "required": [
+        "calendar",
+        "from",
+        "to"
+      ],
+      "title": "CalendarListArgs",
+      "type": "object"
+    },
+    "CalendarListCall": {
+      "additionalProperties": false,
+      "properties": {
+        "args": {
+          "$ref": "#/$defs/CalendarListArgs"
+        },
+        "tool": {
+          "const": "calendar.list",
+          "title": "Tool",
+          "type": "string"
+        }
+      },
+      "required": [
+        "tool",
+        "args"
+      ],
+      "title": "CalendarListCall",
+      "type": "object"
+    },
+    "CalendarUpdateArgs": {
+      "additionalProperties": false,
+      "properties": {
+        "calendar": {
+          "pattern": "^[a-z0-9_-]{1,64}$",
+          "title": "Calendar",
+          "type": "string"
+        },
+        "end": {
+          "format": "date-time",
+          "title": "End",
+          "type": "string"
+        },
+        "event": {
+          "pattern": "^[a-z0-9_-]{1,64}$",
+          "title": "Event",
+          "type": "string"
+        },
+        "start": {
+          "format": "date-time",
+          "title": "Start",
+          "type": "string"
+        },
+        "title": {
+          "maxLength": 160,
+          "minLength": 1,
+          "title": "Title",
+          "type": "string"
+        }
+      },
+      "required": [
+        "calendar",
+        "event",
+        "title",
+        "start",
+        "end"
+      ],
+      "title": "CalendarUpdateArgs",
+      "type": "object"
+    },
+    "CalendarUpdateCall": {
+      "additionalProperties": false,
+      "properties": {
+        "args": {
+          "$ref": "#/$defs/CalendarUpdateArgs"
+        },
+        "tool": {
+          "const": "calendar.update",
+          "title": "Tool",
+          "type": "string"
+        }
+      },
+      "required": [
+        "tool",
+        "args"
+      ],
+      "title": "CalendarUpdateCall",
+      "type": "object"
+    },
+    "ClipboardEnvelope": {
+      "additionalProperties": false,
+      "properties": {
+        "ciphertext": {
+          "maxLength": 192,
+          "minLength": 22,
+          "title": "Ciphertext",
+          "type": "string"
+        },
+        "dst": {
+          "format": "uuid",
+          "title": "Dst",
+          "type": "string"
+        },
+        "expires_at": {
+          "format": "date-time",
+          "title": "Expires At",
+          "type": "string"
+        },
+        "id": {
+          "format": "uuid",
+          "title": "Id",
+          "type": "string"
+        },
+        "issued_at": {
+          "format": "date-time",
+          "title": "Issued At",
+          "type": "string"
+        },
+        "key_id": {
+          "format": "uuid",
+          "title": "Key Id",
+          "type": "string"
+        },
+        "seq": {
+          "maximum": 9223372036854775807,
+          "minimum": 1,
+          "title": "Seq",
+          "type": "integer"
+        },
+        "src": {
+          "format": "uuid",
+          "title": "Src",
+          "type": "string"
+        },
+        "v": {
+          "const": 1,
+          "title": "V",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "v",
+        "id",
+        "key_id",
+        "src",
+        "dst",
+        "seq",
+        "issued_at",
+        "expires_at",
+        "ciphertext"
+      ],
+      "title": "ClipboardEnvelope",
+      "type": "object"
+    },
+    "Contact": {
+      "additionalProperties": false,
+      "properties": {
+        "label": {
+          "maxLength": 160,
+          "minLength": 1,
+          "title": "Label",
+          "type": "string"
+        },
+        "masked": {
+          "maxLength": 160,
+          "minLength": 1,
+          "title": "Masked",
+          "type": "string"
+        },
+        "ref": {
+          "pattern": "^[a-z0-9_-]{1,64}$",
+          "title": "Ref",
+          "type": "string"
+        },
+        "revision": {
+          "pattern": "^[0-9a-f]{64}$",
+          "title": "Revision",
+          "type": "string"
+        }
+      },
+      "required": [
+        "ref",
+        "label",
+        "masked",
+        "revision"
+      ],
+      "title": "Contact",
+      "type": "object"
+    },
+    "ContactArgs": {
+      "additionalProperties": false,
+      "properties": {
+        "channel": {
+          "enum": [
+            "sms",
+            "whatsapp",
+            "email"
+          ],
+          "title": "Channel",
+          "type": "string"
+        },
+        "query": {
+          "maxLength": 160,
+          "minLength": 1,
+          "title": "Query",
+          "type": "string"
+        }
+      },
+      "required": [
+        "query",
+        "channel"
+      ],
+      "title": "ContactArgs",
+      "type": "object"
+    },
+    "ContactLookup": {
+      "additionalProperties": false,
+      "properties": {
+        "args": {
+          "$ref": "#/$defs/ContactArgs"
+        },
+        "tool": {
+          "const": "contacts.lookup",
+          "title": "Tool",
+          "type": "string"
+        }
+      },
+      "required": [
+        "tool",
+        "args"
+      ],
+      "title": "ContactLookup",
+      "type": "object"
+    },
+    "ContactResult": {
+      "additionalProperties": false,
+      "properties": {
+        "items": {
+          "items": {
+            "$ref": "#/$defs/Contact"
+          },
+          "maxItems": 10,
+          "title": "Items",
+          "type": "array"
+        },
+        "tool": {
+          "const": "contacts.lookup",
+          "title": "Tool",
+          "type": "string"
+        }
+      },
+      "required": [
+        "tool",
+        "items"
+      ],
+      "title": "ContactResult",
+      "type": "object"
+    },
+    "Contract": {
+      "additionalProperties": false,
+      "properties": {},
+      "title": "Contract",
+      "type": "object"
+    },
+    "DesktopArgs": {
+      "additionalProperties": false,
+      "properties": {
+        "control": {
+          "pattern": "^[a-z0-9_-]{1,64}$",
+          "title": "Control",
+          "type": "string"
+        },
+        "surface": {
+          "pattern": "^[a-z0-9_-]{1,64}$",
+          "title": "Surface",
+          "type": "string"
+        }
+      },
+      "required": [
+        "surface",
+        "control"
+      ],
+      "title": "DesktopArgs",
+      "type": "object"
+    },
+    "DesktopClick": {
+      "additionalProperties": false,
+      "properties": {
+        "args": {
+          "$ref": "#/$defs/DesktopArgs"
+        },
+        "tool": {
+          "const": "desktop.click",
+          "title": "Tool",
+          "type": "string"
+        }
+      },
+      "required": [
+        "tool",
+        "args"
+      ],
+      "title": "DesktopClick",
+      "type": "object"
+    },
+    "DesktopType": {
+      "additionalProperties": false,
+      "properties": {
+        "args": {
+          "$ref": "#/$defs/DesktopTypeArgs"
+        },
+        "tool": {
+          "const": "desktop.type",
+          "title": "Tool",
+          "type": "string"
+        }
+      },
+      "required": [
+        "tool",
+        "args"
+      ],
+      "title": "DesktopType",
+      "type": "object"
+    },
+    "DesktopTypeArgs": {
+      "additionalProperties": false,
+      "properties": {
+        "control": {
+          "pattern": "^[a-z0-9_-]{1,64}$",
+          "title": "Control",
+          "type": "string"
+        },
+        "surface": {
+          "pattern": "^[a-z0-9_-]{1,64}$",
+          "title": "Surface",
+          "type": "string"
+        },
+        "value": {
+          "maxLength": 160,
+          "minLength": 1,
+          "title": "Value",
+          "type": "string"
+        }
+      },
+      "required": [
+        "surface",
+        "control",
+        "value"
+      ],
+      "title": "DesktopTypeArgs",
+      "type": "object"
+    },
+    "Dispatch": {
+      "additionalProperties": false,
+      "properties": {
+        "binding": {
+          "$ref": "#/$defs/Resolved"
+        },
+        "call": {
+          "discriminator": {
+            "mapping": {
+              "accessibility.act": "#/$defs/AccessibilityAction",
+              "browser.click": "#/$defs/BrowserClick",
+              "browser.extract": "#/$defs/BrowserExtract",
+              "browser.fill": "#/$defs/BrowserFill",
+              "browser.navigate": "#/$defs/BrowserNavigate",
+              "browser.tab": "#/$defs/BrowserTab",
+              "contacts.lookup": "#/$defs/ContactLookup",
+              "desktop.click": "#/$defs/DesktopClick",
+              "desktop.type": "#/$defs/DesktopType",
+              "file.read": "#/$defs/FileRead",
+              "message.send": "#/$defs/MessageSend",
+              "notification.list": "#/$defs/NotificationList",
+              "screen.inspect": "#/$defs/ScreenInspect"
+            },
+            "propertyName": "tool"
+          },
+          "oneOf": [
+            {
+              "$ref": "#/$defs/ContactLookup"
+            },
+            {
+              "$ref": "#/$defs/MessageSend"
+            },
+            {
+              "$ref": "#/$defs/FileRead"
+            },
+            {
+              "$ref": "#/$defs/NotificationList"
+            },
+            {
+              "$ref": "#/$defs/AccessibilityAction"
+            },
+            {
+              "$ref": "#/$defs/BrowserTab"
+            },
+            {
+              "$ref": "#/$defs/BrowserNavigate"
+            },
+            {
+              "$ref": "#/$defs/BrowserExtract"
+            },
+            {
+              "$ref": "#/$defs/BrowserClick"
+            },
+            {
+              "$ref": "#/$defs/BrowserFill"
+            },
+            {
+              "$ref": "#/$defs/ScreenInspect"
+            },
+            {
+              "$ref": "#/$defs/DesktopClick"
+            },
+            {
+              "$ref": "#/$defs/DesktopType"
+            }
+          ],
+          "title": "Call"
+        },
+        "digest": {
+          "pattern": "^[0-9a-f]{64}$",
+          "title": "Digest",
+          "type": "string"
+        },
+        "effect_id": {
+          "format": "uuid",
+          "title": "Effect Id",
+          "type": "string"
+        },
+        "expires_at": {
+          "format": "date-time",
+          "title": "Expires At",
+          "type": "string"
+        },
+        "job_id": {
+          "format": "uuid",
+          "title": "Job Id",
+          "type": "string"
+        },
+        "lease_id": {
+          "format": "uuid",
+          "title": "Lease Id",
+          "type": "string"
+        },
+        "step_no": {
+          "maximum": 7,
+          "minimum": 0,
+          "title": "Step No",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "effect_id",
+        "digest",
+        "job_id",
+        "step_no",
+        "lease_id",
+        "expires_at",
+        "call",
+        "binding"
+      ],
+      "title": "Dispatch",
+      "type": "object"
+    },
+    "DispatchFrame": {
+      "additionalProperties": false,
+      "properties": {
+        "payload": {
+          "$ref": "#/$defs/Dispatch"
+        },
+        "type": {
+          "const": "dispatch",
+          "title": "Type",
+          "type": "string"
+        },
+        "v": {
+          "const": 1,
+          "title": "V",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "v",
+        "type",
+        "payload"
+      ],
+      "title": "DispatchFrame",
+      "type": "object"
+    },
+    "EmailListArgs": {
+      "additionalProperties": false,
+      "properties": {
+        "folder": {
+          "pattern": "^[a-z0-9_-]{1,64}$",
+          "title": "Folder",
+          "type": "string"
+        },
+        "limit": {
+          "maximum": 10,
+          "minimum": 1,
+          "title": "Limit",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "folder",
+        "limit"
+      ],
+      "title": "EmailListArgs",
+      "type": "object"
+    },
+    "EmailListCall": {
+      "additionalProperties": false,
+      "properties": {
+        "args": {
+          "$ref": "#/$defs/EmailListArgs"
+        },
+        "tool": {
+          "const": "email.list",
+          "title": "Tool",
+          "type": "string"
+        }
+      },
+      "required": [
+        "tool",
+        "args"
+      ],
+      "title": "EmailListCall",
+      "type": "object"
+    },
+    "EmailSendArgs": {
+      "additionalProperties": false,
+      "properties": {
+        "subject": {
+          "maxLength": 160,
+          "minLength": 1,
+          "title": "Subject",
+          "type": "string"
+        },
+        "text": {
+          "maxLength": 2048,
+          "minLength": 1,
+          "title": "Text",
+          "type": "string"
+        },
+        "to": {
+          "pattern": "^[a-z0-9_-]{1,64}$",
+          "title": "To",
+          "type": "string"
+        }
+      },
+      "required": [
+        "to",
+        "subject",
+        "text"
+      ],
+      "title": "EmailSendArgs",
+      "type": "object"
+    },
+    "EmailSendCall": {
+      "additionalProperties": false,
+      "properties": {
+        "args": {
+          "$ref": "#/$defs/EmailSendArgs"
+        },
+        "tool": {
+          "const": "email.send",
+          "title": "Tool",
+          "type": "string"
+        }
+      },
+      "required": [
+        "tool",
+        "args"
+      ],
+      "title": "EmailSendCall",
+      "type": "object"
+    },
+    "ExtractArgs": {
+      "additionalProperties": false,
+      "properties": {
+        "site": {
+          "pattern": "^[a-z0-9_-]{1,64}$",
+          "title": "Site",
+          "type": "string"
+        },
+        "view": {
+          "pattern": "^[a-z0-9_-]{1,64}$",
+          "title": "View",
+          "type": "string"
+        }
+      },
+      "required": [
+        "site",
+        "view"
+      ],
+      "title": "ExtractArgs",
+      "type": "object"
+    },
+    "FileArgs": {
+      "additionalProperties": false,
+      "properties": {
+        "entry": {
+          "pattern": "^[a-z0-9_-]{1,64}$",
+          "title": "Entry",
+          "type": "string"
+        },
+        "root": {
+          "pattern": "^[a-z0-9_-]{1,64}$",
+          "title": "Root",
+          "type": "string"
+        }
+      },
+      "required": [
+        "root",
+        "entry"
+      ],
+      "title": "FileArgs",
+      "type": "object"
+    },
+    "FileRead": {
+      "additionalProperties": false,
+      "properties": {
+        "args": {
+          "$ref": "#/$defs/FileArgs"
+        },
+        "tool": {
+          "const": "file.read",
+          "title": "Tool",
+          "type": "string"
+        }
+      },
+      "required": [
+        "tool",
+        "args"
+      ],
+      "title": "FileRead",
+      "type": "object"
+    },
+    "Hello": {
+      "additionalProperties": false,
+      "properties": {
+        "device_id": {
+          "format": "uuid",
+          "title": "Device Id",
+          "type": "string"
+        },
+        "instance": {
+          "format": "uuid",
+          "title": "Instance",
+          "type": "string"
+        },
+        "tools": {
+          "items": {
+            "type": "string"
+          },
+          "maxItems": 32,
+          "title": "Tools",
+          "type": "array"
+        }
+      },
+      "required": [
+        "device_id",
+        "instance",
+        "tools"
+      ],
+      "title": "Hello",
+      "type": "object"
+    },
+    "HelloFrame": {
+      "additionalProperties": false,
+      "properties": {
+        "payload": {
+          "$ref": "#/$defs/Hello"
+        },
+        "type": {
+          "const": "hello",
+          "title": "Type",
+          "type": "string"
+        },
+        "v": {
+          "const": 1,
+          "title": "V",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "v",
+        "type",
+        "payload"
+      ],
+      "title": "HelloFrame",
+      "type": "object"
+    },
+    "JobSubmitV2": {
+      "additionalProperties": false,
+      "properties": {
+        "allowed_steps": {
+          "items": {
+            "discriminator": {
+              "mapping": {
+                "accessibility.act": "#/$defs/AccessibilityAction",
+                "browser.click": "#/$defs/BrowserClick",
+                "browser.extract": "#/$defs/BrowserExtract",
+                "browser.fill": "#/$defs/BrowserFill",
+                "browser.navigate": "#/$defs/BrowserNavigate",
+                "browser.tab": "#/$defs/BrowserTab",
+                "calendar.list": "#/$defs/CalendarListCall",
+                "calendar.update": "#/$defs/CalendarUpdateCall",
+                "contacts.lookup": "#/$defs/ContactLookup",
+                "desktop.click": "#/$defs/DesktopClick",
+                "desktop.type": "#/$defs/DesktopType",
+                "email.list": "#/$defs/EmailListCall",
+                "email.send": "#/$defs/EmailSendCall",
+                "file.read": "#/$defs/FileRead",
+                "message.send": "#/$defs/MessageSend",
+                "node.run_script": "#/$defs/ScriptCall",
+                "notification.list": "#/$defs/NotificationList",
+                "screen.inspect": "#/$defs/ScreenInspect",
+                "tasks.complete": "#/$defs/TasksCompleteCall",
+                "tasks.list": "#/$defs/TasksListCall",
+                "web.search": "#/$defs/SearchCall"
+              },
+              "propertyName": "tool"
+            },
+            "oneOf": [
+              {
+                "$ref": "#/$defs/SearchCall"
+              },
+              {
+                "$ref": "#/$defs/CalendarListCall"
+              },
+              {
+                "$ref": "#/$defs/CalendarUpdateCall"
+              },
+              {
+                "$ref": "#/$defs/EmailListCall"
+              },
+              {
+                "$ref": "#/$defs/EmailSendCall"
+              },
+              {
+                "$ref": "#/$defs/TasksListCall"
+              },
+              {
+                "$ref": "#/$defs/TasksCompleteCall"
+              },
+              {
+                "$ref": "#/$defs/ScriptCall"
+              },
+              {
+                "$ref": "#/$defs/ContactLookup"
+              },
+              {
+                "$ref": "#/$defs/MessageSend"
+              },
+              {
+                "$ref": "#/$defs/FileRead"
+              },
+              {
+                "$ref": "#/$defs/NotificationList"
+              },
+              {
+                "$ref": "#/$defs/AccessibilityAction"
+              },
+              {
+                "$ref": "#/$defs/BrowserTab"
+              },
+              {
+                "$ref": "#/$defs/BrowserNavigate"
+              },
+              {
+                "$ref": "#/$defs/BrowserExtract"
+              },
+              {
+                "$ref": "#/$defs/BrowserClick"
+              },
+              {
+                "$ref": "#/$defs/BrowserFill"
+              },
+              {
+                "$ref": "#/$defs/ScreenInspect"
+              },
+              {
+                "$ref": "#/$defs/DesktopClick"
+              },
+              {
+                "$ref": "#/$defs/DesktopType"
+              }
+            ]
+          },
+          "maxItems": 8,
+          "minItems": 1,
+          "title": "Allowed Steps",
+          "type": "array"
+        },
+        "intent": {
+          "maxLength": 512,
+          "minLength": 1,
+          "title": "Intent",
+          "type": "string"
+        },
+        "request_id": {
+          "format": "uuid",
+          "title": "Request Id",
+          "type": "string"
+        },
+        "target_device_id": {
+          "format": "uuid",
+          "title": "Target Device Id",
+          "type": "string"
+        }
+      },
+      "required": [
+        "request_id",
+        "target_device_id",
+        "intent",
+        "allowed_steps"
+      ],
+      "title": "JobSubmitV2",
+      "type": "object"
+    },
+    "Lookup": {
+      "additionalProperties": false,
+      "properties": {
+        "digest": {
+          "pattern": "^[0-9a-f]{64}$",
+          "title": "Digest",
+          "type": "string"
+        },
+        "effect_id": {
+          "format": "uuid",
+          "title": "Effect Id",
+          "type": "string"
+        }
+      },
+      "required": [
+        "effect_id",
+        "digest"
+      ],
+      "title": "Lookup",
+      "type": "object"
+    },
+    "LookupFrame": {
+      "additionalProperties": false,
+      "properties": {
+        "payload": {
+          "$ref": "#/$defs/Lookup"
+        },
+        "type": {
+          "const": "lookup",
+          "title": "Type",
+          "type": "string"
+        },
+        "v": {
+          "const": 1,
+          "title": "V",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "v",
+        "type",
+        "payload"
+      ],
+      "title": "LookupFrame",
+      "type": "object"
+    },
+    "MessageArgs": {
+      "additionalProperties": false,
+      "properties": {
+        "body": {
+          "maxLength": 2048,
+          "minLength": 1,
+          "title": "Body",
+          "type": "string"
+        },
+        "channel": {
+          "enum": [
+            "sms",
+            "whatsapp",
+            "email"
+          ],
+          "title": "Channel",
+          "type": "string"
+        },
+        "recipient": {
+          "pattern": "^[a-z0-9_-]{1,64}$",
+          "title": "Recipient",
+          "type": "string"
+        },
+        "revision": {
+          "pattern": "^[0-9a-f]{64}$",
+          "title": "Revision",
+          "type": "string"
+        },
+        "subject": {
+          "anyOf": [
+            {
+              "maxLength": 160,
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Subject"
+        }
+      },
+      "required": [
+        "channel",
+        "recipient",
+        "revision",
+        "body",
+        "subject"
+      ],
+      "title": "MessageArgs",
+      "type": "object"
+    },
+    "MessageResult": {
+      "additionalProperties": false,
+      "properties": {
+        "outcome": {
+          "enum": [
+            "handed_off",
+            "accepted"
+          ],
+          "title": "Outcome",
+          "type": "string"
+        },
+        "tool": {
+          "const": "message.send",
+          "title": "Tool",
+          "type": "string"
+        }
+      },
+      "required": [
+        "tool",
+        "outcome"
+      ],
+      "title": "MessageResult",
+      "type": "object"
+    },
+    "MessageSend": {
+      "additionalProperties": false,
+      "properties": {
+        "args": {
+          "$ref": "#/$defs/MessageArgs"
+        },
+        "tool": {
+          "const": "message.send",
+          "title": "Tool",
+          "type": "string"
+        }
+      },
+      "required": [
+        "tool",
+        "args"
+      ],
+      "title": "MessageSend",
+      "type": "object"
+    },
+    "NavigateArgs": {
+      "additionalProperties": false,
+      "properties": {
+        "page": {
+          "pattern": "^[a-z0-9_-]{1,64}$",
+          "title": "Page",
+          "type": "string"
+        },
+        "site": {
+          "pattern": "^[a-z0-9_-]{1,64}$",
+          "title": "Site",
+          "type": "string"
+        }
+      },
+      "required": [
+        "site",
+        "page"
+      ],
+      "title": "NavigateArgs",
+      "type": "object"
+    },
+    "Notification": {
+      "additionalProperties": false,
+      "properties": {
+        "app": {
+          "pattern": "^[a-z0-9_-]{1,64}$",
+          "title": "App",
+          "type": "string"
+        },
+        "at": {
+          "format": "date-time",
+          "title": "At",
+          "type": "string"
+        },
+        "category": {
+          "pattern": "^[a-z0-9_-]{1,64}$",
+          "title": "Category",
+          "type": "string"
+        }
+      },
+      "required": [
+        "app",
+        "category",
+        "at"
+      ],
+      "title": "Notification",
+      "type": "object"
+    },
+    "NotificationList": {
+      "additionalProperties": false,
+      "properties": {
+        "args": {
+          "$ref": "#/$defs/AppArgs"
+        },
+        "tool": {
+          "const": "notification.list",
+          "title": "Tool",
+          "type": "string"
+        }
+      },
+      "required": [
+        "tool",
+        "args"
+      ],
+      "title": "NotificationList",
+      "type": "object"
+    },
+    "NotificationResult": {
+      "additionalProperties": false,
+      "properties": {
+        "items": {
+          "items": {
+            "$ref": "#/$defs/Notification"
+          },
+          "maxItems": 8,
+          "title": "Items",
+          "type": "array"
+        },
+        "tool": {
+          "const": "notification.list",
+          "title": "Tool",
+          "type": "string"
+        }
+      },
+      "required": [
+        "tool",
+        "items"
+      ],
+      "title": "NotificationResult",
+      "type": "object"
+    },
+    "RealApprovalV2": {
+      "additionalProperties": false,
+      "properties": {
+        "action": {
+          "enum": [
+            "calendar.update",
+            "email.send",
+            "tasks.complete",
+            "node.run_script",
+            "message.send",
+            "accessibility.act",
+            "browser.click",
+            "browser.fill",
+            "desktop.click",
+            "desktop.type"
+          ],
+          "title": "Action",
+          "type": "string"
+        },
+        "action_sha256": {
+          "pattern": "^[0-9a-f]{64}$",
+          "title": "Action Sha256",
+          "type": "string"
+        },
+        "action_summary": {
+          "maxLength": 160,
+          "minLength": 1,
+          "title": "Action Summary",
+          "type": "string"
+        },
+        "approval_id": {
+          "format": "uuid",
+          "title": "Approval Id",
+          "type": "string"
+        },
+        "approver_device_id": {
+          "format": "uuid",
+          "title": "Approver Device Id",
+          "type": "string"
+        },
+        "created_at": {
+          "format": "date-time",
+          "title": "Created At",
+          "type": "string"
+        },
+        "details": {
+          "discriminator": {
+            "mapping": {
+              "accessibility.act": "#/$defs/AccessibilityAction",
+              "browser.click": "#/$defs/BrowserClick",
+              "browser.extract": "#/$defs/BrowserExtract",
+              "browser.fill": "#/$defs/BrowserFill",
+              "browser.navigate": "#/$defs/BrowserNavigate",
+              "browser.tab": "#/$defs/BrowserTab",
+              "calendar.list": "#/$defs/CalendarListCall",
+              "calendar.update": "#/$defs/CalendarUpdateCall",
+              "contacts.lookup": "#/$defs/ContactLookup",
+              "desktop.click": "#/$defs/DesktopClick",
+              "desktop.type": "#/$defs/DesktopType",
+              "email.list": "#/$defs/EmailListCall",
+              "email.send": "#/$defs/EmailSendCall",
+              "file.read": "#/$defs/FileRead",
+              "message.send": "#/$defs/MessageSend",
+              "node.run_script": "#/$defs/ScriptCall",
+              "notification.list": "#/$defs/NotificationList",
+              "screen.inspect": "#/$defs/ScreenInspect",
+              "tasks.complete": "#/$defs/TasksCompleteCall",
+              "tasks.list": "#/$defs/TasksListCall",
+              "web.search": "#/$defs/SearchCall"
+            },
+            "propertyName": "tool"
+          },
+          "oneOf": [
+            {
+              "$ref": "#/$defs/SearchCall"
+            },
+            {
+              "$ref": "#/$defs/CalendarListCall"
+            },
+            {
+              "$ref": "#/$defs/CalendarUpdateCall"
+            },
+            {
+              "$ref": "#/$defs/EmailListCall"
+            },
+            {
+              "$ref": "#/$defs/EmailSendCall"
+            },
+            {
+              "$ref": "#/$defs/TasksListCall"
+            },
+            {
+              "$ref": "#/$defs/TasksCompleteCall"
+            },
+            {
+              "$ref": "#/$defs/ScriptCall"
+            },
+            {
+              "$ref": "#/$defs/ContactLookup"
+            },
+            {
+              "$ref": "#/$defs/MessageSend"
+            },
+            {
+              "$ref": "#/$defs/FileRead"
+            },
+            {
+              "$ref": "#/$defs/NotificationList"
+            },
+            {
+              "$ref": "#/$defs/AccessibilityAction"
+            },
+            {
+              "$ref": "#/$defs/BrowserTab"
+            },
+            {
+              "$ref": "#/$defs/BrowserNavigate"
+            },
+            {
+              "$ref": "#/$defs/BrowserExtract"
+            },
+            {
+              "$ref": "#/$defs/BrowserClick"
+            },
+            {
+              "$ref": "#/$defs/BrowserFill"
+            },
+            {
+              "$ref": "#/$defs/ScreenInspect"
+            },
+            {
+              "$ref": "#/$defs/DesktopClick"
+            },
+            {
+              "$ref": "#/$defs/DesktopType"
+            }
+          ],
+          "title": "Details"
+        },
+        "expires_at": {
+          "format": "date-time",
+          "title": "Expires At",
+          "type": "string"
+        },
+        "job_id": {
+          "format": "uuid",
+          "title": "Job Id",
+          "type": "string"
+        },
+        "registry_digest": {
+          "pattern": "^[0-9a-f]{64}$",
+          "title": "Registry Digest",
+          "type": "string"
+        },
+        "resolved_resources": {
+          "patternProperties": {
+            "^[a-z0-9_-]{1,64}$": {
+              "maxLength": 160,
+              "minLength": 1,
+              "type": "string"
+            }
+          },
+          "title": "Resolved Resources",
+          "type": "object"
+        },
+        "risk_tier": {
+          "const": "high",
+          "title": "Risk Tier",
+          "type": "string"
+        },
+        "state": {
+          "enum": [
+            "pending",
+            "approved",
+            "denied",
+            "expired"
+          ],
+          "title": "State",
+          "type": "string"
+        },
+        "step_no": {
+          "maximum": 7,
+          "minimum": 0,
+          "title": "Step No",
+          "type": "integer"
+        },
+        "target_device_id": {
+          "format": "uuid",
+          "title": "Target Device Id",
+          "type": "string"
+        }
+      },
+      "required": [
+        "approval_id",
+        "job_id",
+        "target_device_id",
+        "approver_device_id",
+        "action_sha256",
+        "action",
+        "action_summary",
+        "risk_tier",
+        "created_at",
+        "expires_at",
+        "state",
+        "step_no",
+        "details",
+        "resolved_resources",
+        "registry_digest"
+      ],
+      "title": "RealApprovalV2",
+      "type": "object"
+    },
+    "Receipt": {
+      "additionalProperties": false,
+      "properties": {
+        "digest": {
+          "pattern": "^[0-9a-f]{64}$",
+          "title": "Digest",
+          "type": "string"
+        },
+        "effect_id": {
+          "format": "uuid",
+          "title": "Effect Id",
+          "type": "string"
+        },
+        "outcome": {
+          "anyOf": [
+            {
+              "enum": [
+                "applied",
+                "handed_off",
+                "accepted"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Outcome"
+        },
+        "state": {
+          "enum": [
+            "applied",
+            "absent",
+            "unknown"
+          ],
+          "title": "State",
+          "type": "string"
+        }
+      },
+      "required": [
+        "effect_id",
+        "digest",
+        "state",
+        "outcome"
+      ],
+      "title": "Receipt",
+      "type": "object"
+    },
+    "ReceiptFrame": {
+      "additionalProperties": false,
+      "properties": {
+        "payload": {
+          "$ref": "#/$defs/Receipt"
+        },
+        "type": {
+          "const": "receipt",
+          "title": "Type",
+          "type": "string"
+        },
+        "v": {
+          "const": 1,
+          "title": "V",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "v",
+        "type",
+        "payload"
+      ],
+      "title": "ReceiptFrame",
+      "type": "object"
+    },
+    "Resolved": {
+      "additionalProperties": false,
+      "properties": {
+        "approver_device_id": {
+          "format": "uuid",
+          "title": "Approver Device Id",
+          "type": "string"
+        },
+        "registry_digest": {
+          "pattern": "^[0-9a-f]{64}$",
+          "title": "Registry Digest",
+          "type": "string"
+        },
+        "resources": {
+          "patternProperties": {
+            "^[a-z0-9_-]{1,64}$": {
+              "maxLength": 160,
+              "minLength": 1,
+              "type": "string"
+            }
+          },
+          "title": "Resources",
+          "type": "object"
+        },
+        "target_device_id": {
+          "format": "uuid",
+          "title": "Target Device Id",
+          "type": "string"
+        }
+      },
+      "required": [
+        "target_device_id",
+        "approver_device_id",
+        "resources",
+        "registry_digest"
+      ],
+      "title": "Resolved",
+      "type": "object"
+    },
+    "Result": {
+      "additionalProperties": false,
+      "properties": {
+        "data": {
+          "anyOf": [
+            {
+              "discriminator": {
+                "mapping": {
+                  "accessibility.act": "#/$defs/ActionResult",
+                  "browser.click": "#/$defs/ActionResult",
+                  "browser.extract": "#/$defs/TextResult",
+                  "browser.fill": "#/$defs/ActionResult",
+                  "browser.navigate": "#/$defs/ActionResult",
+                  "browser.tab": "#/$defs/TabResult",
+                  "contacts.lookup": "#/$defs/ContactResult",
+                  "desktop.click": "#/$defs/ActionResult",
+                  "desktop.type": "#/$defs/ActionResult",
+                  "file.read": "#/$defs/TextResult",
+                  "message.send": "#/$defs/MessageResult",
+                  "notification.list": "#/$defs/NotificationResult",
+                  "screen.inspect": "#/$defs/TextResult"
+                },
+                "propertyName": "tool"
+              },
+              "oneOf": [
+                {
+                  "$ref": "#/$defs/ContactResult"
+                },
+                {
+                  "$ref": "#/$defs/NotificationResult"
+                },
+                {
+                  "$ref": "#/$defs/TextResult"
+                },
+                {
+                  "$ref": "#/$defs/TabResult"
+                },
+                {
+                  "$ref": "#/$defs/ActionResult"
+                },
+                {
+                  "$ref": "#/$defs/MessageResult"
+                }
+              ]
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Data"
+        },
+        "digest": {
+          "pattern": "^[0-9a-f]{64}$",
+          "title": "Digest",
+          "type": "string"
+        },
+        "effect_id": {
+          "format": "uuid",
+          "title": "Effect Id",
+          "type": "string"
+        },
+        "status": {
+          "enum": [
+            "ok",
+            "blocked",
+            "unavailable",
+            "unknown"
+          ],
+          "title": "Status",
+          "type": "string"
+        }
+      },
+      "required": [
+        "effect_id",
+        "digest",
+        "status",
+        "data"
+      ],
+      "title": "Result",
+      "type": "object"
+    },
+    "ResultFrame": {
+      "additionalProperties": false,
+      "properties": {
+        "payload": {
+          "$ref": "#/$defs/Result"
+        },
+        "type": {
+          "const": "result",
+          "title": "Type",
+          "type": "string"
+        },
+        "v": {
+          "const": 1,
+          "title": "V",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "v",
+        "type",
+        "payload"
+      ],
+      "title": "ResultFrame",
+      "type": "object"
+    },
+    "ScreenArgs": {
+      "additionalProperties": false,
+      "properties": {
+        "provider": {
+          "enum": [
+            "local",
+            "cloud"
+          ],
+          "title": "Provider",
+          "type": "string"
+        },
+        "release": {
+          "anyOf": [
+            {
+              "pattern": "^[0-9a-f]{64}$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Release"
+        },
+        "surface": {
+          "pattern": "^[a-z0-9_-]{1,64}$",
+          "title": "Surface",
+          "type": "string"
+        },
+        "turn": {
+          "format": "uuid",
+          "title": "Turn",
+          "type": "string"
+        }
+      },
+      "required": [
+        "surface",
+        "turn",
+        "provider",
+        "release"
+      ],
+      "title": "ScreenArgs",
+      "type": "object"
+    },
+    "ScreenInspect": {
+      "additionalProperties": false,
+      "properties": {
+        "args": {
+          "$ref": "#/$defs/ScreenArgs"
+        },
+        "tool": {
+          "const": "screen.inspect",
+          "title": "Tool",
+          "type": "string"
+        }
+      },
+      "required": [
+        "tool",
+        "args"
+      ],
+      "title": "ScreenInspect",
+      "type": "object"
+    },
+    "ScriptArgs": {
+      "additionalProperties": false,
+      "properties": {
+        "script": {
+          "pattern": "^[a-z0-9_-]{1,64}$",
+          "title": "Script",
+          "type": "string"
+        },
+        "sha256": {
+          "pattern": "^[0-9a-f]{64}$",
+          "title": "Sha256",
+          "type": "string"
+        }
+      },
+      "required": [
+        "script",
+        "sha256"
+      ],
+      "title": "ScriptArgs",
+      "type": "object"
+    },
+    "ScriptCall": {
+      "additionalProperties": false,
+      "properties": {
+        "args": {
+          "$ref": "#/$defs/ScriptArgs"
+        },
+        "tool": {
+          "const": "node.run_script",
+          "title": "Tool",
+          "type": "string"
+        }
+      },
+      "required": [
+        "tool",
+        "args"
+      ],
+      "title": "ScriptCall",
+      "type": "object"
+    },
+    "SearchArgs": {
+      "additionalProperties": false,
+      "properties": {
+        "query": {
+          "maxLength": 160,
+          "minLength": 1,
+          "title": "Query",
+          "type": "string"
+        }
+      },
+      "required": [
+        "query"
+      ],
+      "title": "SearchArgs",
+      "type": "object"
+    },
+    "SearchCall": {
+      "additionalProperties": false,
+      "properties": {
+        "args": {
+          "$ref": "#/$defs/SearchArgs"
+        },
+        "tool": {
+          "const": "web.search",
+          "title": "Tool",
+          "type": "string"
+        }
+      },
+      "required": [
+        "tool",
+        "args"
+      ],
+      "title": "SearchCall",
+      "type": "object"
+    },
+    "TabResult": {
+      "additionalProperties": false,
+      "properties": {
+        "page": {
+          "pattern": "^[a-z0-9_-]{1,64}$",
+          "title": "Page",
+          "type": "string"
+        },
+        "revision": {
+          "pattern": "^[0-9a-f]{64}$",
+          "title": "Revision",
+          "type": "string"
+        },
+        "site": {
+          "pattern": "^[a-z0-9_-]{1,64}$",
+          "title": "Site",
+          "type": "string"
+        },
+        "tool": {
+          "const": "browser.tab",
+          "title": "Tool",
+          "type": "string"
+        }
+      },
+      "required": [
+        "tool",
+        "site",
+        "page",
+        "revision"
+      ],
+      "title": "TabResult",
+      "type": "object"
+    },
+    "TasksCompleteArgs": {
+      "additionalProperties": false,
+      "properties": {
+        "list": {
+          "pattern": "^[a-z0-9_-]{1,64}$",
+          "title": "List",
+          "type": "string"
+        },
+        "task": {
+          "pattern": "^[a-z0-9_-]{1,64}$",
+          "title": "Task",
+          "type": "string"
+        }
+      },
+      "required": [
+        "list",
+        "task"
+      ],
+      "title": "TasksCompleteArgs",
+      "type": "object"
+    },
+    "TasksCompleteCall": {
+      "additionalProperties": false,
+      "properties": {
+        "args": {
+          "$ref": "#/$defs/TasksCompleteArgs"
+        },
+        "tool": {
+          "const": "tasks.complete",
+          "title": "Tool",
+          "type": "string"
+        }
+      },
+      "required": [
+        "tool",
+        "args"
+      ],
+      "title": "TasksCompleteCall",
+      "type": "object"
+    },
+    "TasksListArgs": {
+      "additionalProperties": false,
+      "properties": {
+        "list": {
+          "pattern": "^[a-z0-9_-]{1,64}$",
+          "title": "List",
+          "type": "string"
+        }
+      },
+      "required": [
+        "list"
+      ],
+      "title": "TasksListArgs",
+      "type": "object"
+    },
+    "TasksListCall": {
+      "additionalProperties": false,
+      "properties": {
+        "args": {
+          "$ref": "#/$defs/TasksListArgs"
+        },
+        "tool": {
+          "const": "tasks.list",
+          "title": "Tool",
+          "type": "string"
+        }
+      },
+      "required": [
+        "tool",
+        "args"
+      ],
+      "title": "TasksListCall",
+      "type": "object"
+    },
+    "TextResult": {
+      "additionalProperties": false,
+      "properties": {
+        "revision": {
+          "pattern": "^[0-9a-f]{64}$",
+          "title": "Revision",
+          "type": "string"
+        },
+        "text": {
+          "maxLength": 2048,
+          "minLength": 1,
+          "title": "Text",
+          "type": "string"
+        },
+        "tool": {
+          "enum": [
+            "file.read",
+            "browser.extract",
+            "screen.inspect"
+          ],
+          "title": "Tool",
+          "type": "string"
+        }
+      },
+      "required": [
+        "tool",
+        "text",
+        "revision"
+      ],
+      "title": "TextResult",
+      "type": "object"
+    }
+  },
+  "title": "AVE operator v2",
+  "x-ave-models": {
+    "ClipboardEnvelope": {
+      "$ref": "#/$defs/ClipboardEnvelope"
+    },
+    "DispatchFrame": {
+      "$ref": "#/$defs/DispatchFrame"
+    },
+    "HelloFrame": {
+      "$ref": "#/$defs/HelloFrame"
+    },
+    "JobSubmitV2": {
+      "$ref": "#/$defs/JobSubmitV2"
+    },
+    "LookupFrame": {
+      "$ref": "#/$defs/LookupFrame"
+    },
+    "RealApprovalV2": {
+      "$ref": "#/$defs/RealApprovalV2"
+    },
+    "ReceiptFrame": {
+      "$ref": "#/$defs/ReceiptFrame"
+    },
+    "ResultFrame": {
+      "$ref": "#/$defs/ResultFrame"
+    }
+  }
+}

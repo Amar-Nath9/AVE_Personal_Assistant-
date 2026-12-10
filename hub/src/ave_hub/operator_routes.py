@@ -1,9 +1,12 @@
 """Private HTTP entry points for policy, jobs and executor authorization."""
+from datetime import datetime, timezone
+
 from fastapi import APIRouter, Request, Response
 
 from ave_shared.client import canonical_uuid, decode
 from ave_shared.operator_v1 import EffectCheck, JobAck, JobSubmit, PolicyUpdate
 from . import job_store as jobs, job_worker, policy, router as routing
+from ave_shared.operator_v2 import JobSubmitV2, NODE_TOOLS
 from .auth import Rejected
 from .client_routes import bounded_body
 from .routes import identity_for
@@ -49,7 +52,10 @@ async def set_policy(request: Request):
 @router.post("/v1/jobs")
 async def submit(request: Request, response: Response):
     identity = identity_for(request)
-    payload = await parse(request, JobSubmit, 32768)
+    contract = request.headers.getlist("X-AVE-Contract")
+    if contract not in ([], ["operator_v1"], ["operator_v2"]):
+        raise Rejected(422, "invalid_body")
+    payload = await parse(request, JobSubmitV2 if contract == ["operator_v2"] else JobSubmit, 32768)
     result, created = await jobs.submit(request.app.state, identity, payload)
     response.status_code = 202 if created else 200
     return result
@@ -58,6 +64,25 @@ async def submit(request: Request, response: Response):
 @router.get("/v1/jobs/{job_id}")
 async def get_job(job_id: str, request: Request):
     return await jobs.result(request.app.state, identity_for(request), identifier(job_id))
+
+
+@router.get("/v1/jobs/{job_id}/steps/{step_no}/output")
+async def get_output(job_id: str, step_no: int, request: Request):
+    state = request.app.state
+    identity = identity_for(request)
+    job_id = identifier(job_id)
+    async with state.store.authorized(identity, jobs.READ) as (conn, _):
+        row = await jobs.selected(conn, identity, job_id)
+        step = await conn.fetchrow("SELECT phase FROM job_steps WHERE job_id=$1 AND step_no=$2", job_id, step_no)
+    if not step:
+        raise Rejected(404, "not_found")
+    if step["phase"] != "applied":
+        raise Rejected(409, "job_conflict")
+    item = state.operator_outputs.get((job_id, step_no))
+    if item is None or item[2] <= datetime.now(timezone.utc):
+        state.operator_outputs.pop((job_id, step_no), None)
+        raise Rejected(410, "expired")
+    return {"effect_id": item[0], "data": item[1], "expires_at": item[2]}
 
 
 @router.post("/v1/jobs/{job_id}/cancel")
@@ -91,6 +116,15 @@ async def effect(job_id: str, effect_id: str, request: Request):
               AND j.target=$4 AND j.owner_login=$5 AND j.lease_id=$6
         """, identifier(job_id), identifier(effect_id), body.digest, device["device_id"],
             device["login"], body.lease_id)
+        if row and row.get("contract_version", 1) == 2:
+            _, call = job_worker.plan_entry(row)
+            if call.tool in NODE_TOOLS:
+                await state.store.check_client(identity, {"node:connect", "node:execute"}, conn)
+                executor = state.executor_gateway.sessions.get(device["device_id"])
+                if (executor is None or executor.identity.claims.jti != identity.claims.jti
+                        or request.headers.getlist("X-AVE-Instance") != [str(executor.instance)]
+                        or call.tool not in executor.tools):
+                    raise Rejected(403, "forbidden")
     try:
         authorized = row is not None and await job_worker.prepare(state, row, grant=True)
     except Rejected as error:
