@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 
+import '../data/node_bridge.dart';
 import '../features/session_controller.dart';
+import 'node_settings.dart';
 
 class ConnectionScreen extends StatefulWidget {
   const ConnectionScreen({
@@ -56,6 +58,17 @@ class _ConnectionScreenState extends State<ConnectionScreen> {
   Widget build(BuildContext context) => Scaffold(
     appBar: AppBar(
       title: const Text('Connect to AVE'),
+      actions: [
+        IconButton(
+          tooltip: 'Android node settings',
+          onPressed: () => Navigator.of(context).push(
+            MaterialPageRoute<void>(
+              builder: (_) => const NodeSettings(bridge: PlatformNodeBridge()),
+            ),
+          ),
+          icon: const Icon(Icons.devices_other),
+        ),
+      ],
       leading: widget.onCancel == null
           ? null
           : BackButton(onPressed: widget.onCancel),

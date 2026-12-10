@@ -23,6 +23,10 @@ class MainActivity : FlutterActivity() {
     @Deprecated("FlutterActivity forwards Android activity results")
     override fun onActivityResult(requestCode: Int, resultCode: Int, data: android.content.Intent?) {
         super.onActivityResult(requestCode, resultCode, data)
+        if (requestCode == TreeBridge.REQUEST) {
+            runCatching { TreeBridge.accept(this, resultCode, data) }
+            NodeService.active?.pause()
+        }
         if (requestCode == FileBridge.REQUEST) {
             runCatching { FileBridge.accept(this, resultCode, data) }
             NodeService.active?.pause()

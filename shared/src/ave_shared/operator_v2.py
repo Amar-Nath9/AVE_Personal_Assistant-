@@ -111,6 +111,20 @@ class FileRead(Contract):
     args: FileArgs
 
 
+class FileList(Contract):
+    tool: Literal["file.list"]
+    args: FileArgs
+
+
+class AccessibilityInspectArgs(AppArgs):
+    control: Alias
+
+
+class AccessibilityInspect(Contract):
+    tool: Literal["accessibility.inspect"]
+    args: AccessibilityInspectArgs
+
+
 class NotificationList(Contract):
     tool: Literal["notification.list"]
     args: AppArgs
@@ -162,11 +176,11 @@ class DesktopType(Contract):
 
 
 NodeCall = Annotated[
-    ContactLookup | MessageSend | FileRead | NotificationList | AccessibilityAction | BrowserTab | BrowserNavigate | BrowserExtract | BrowserClick | BrowserFill | ScreenInspect | DesktopClick | DesktopType,
+    ContactLookup | MessageSend | FileRead | FileList | AccessibilityInspect | NotificationList | AccessibilityAction | BrowserTab | BrowserNavigate | BrowserExtract | BrowserClick | BrowserFill | ScreenInspect | DesktopClick | DesktopType,
     Field(discriminator="tool"),
 ]
 ToolCallV2 = Annotated[ToolCall | NodeCall, Field(discriminator="tool")]
-NODE_TOOLS = frozenset({"contacts.lookup", "message.send", "file.read", "notification.list", "accessibility.act", "browser.tab", "browser.navigate", "browser.extract", "browser.click", "browser.fill", "screen.inspect", "desktop.click", "desktop.type"})
+NODE_TOOLS = frozenset({"contacts.lookup", "message.send", "file.read", "file.list", "notification.list", "accessibility.inspect", "accessibility.act", "browser.tab", "browser.navigate", "browser.extract", "browser.click", "browser.fill", "screen.inspect", "desktop.click", "desktop.type"})
 REVIEWED = frozenset({"message.send", "accessibility.act", "browser.click",
                       "browser.fill", "desktop.click", "desktop.type"})
 MUTATING = REVIEWED | {"browser.navigate"}
@@ -193,6 +207,27 @@ class Contact(Contract):
 class ContactResult(Contract):
     tool: Literal["contacts.lookup"]
     items: Annotated[list[Contact], Field(max_length=10)]
+
+
+class TreeEntry(Contract):
+    ref: Hash
+    name: Short
+    kind: Literal["directory", "text"]
+
+
+class FileListResult(Contract):
+    tool: Literal["file.list"]
+    entries: Annotated[list[TreeEntry], Field(max_length=24)]
+
+
+class ControlInfo(Contract):
+    ref: Alias
+    role: Literal["button", "edit", "text"]
+
+
+class AccessibilityInspectResult(Contract):
+    tool: Literal["accessibility.inspect"]
+    controls: Annotated[list[ControlInfo], Field(max_length=1)]
 
 
 class Notification(Contract):
@@ -231,7 +266,7 @@ class MessageResult(Contract):
 
 
 ToolResult = Annotated[
-    ContactResult | NotificationResult | TextResult | TabResult | ActionResult | MessageResult,
+    ContactResult | FileListResult | AccessibilityInspectResult | NotificationResult | TextResult | TabResult | ActionResult | MessageResult,
     Field(discriminator="tool"),
 ]
 

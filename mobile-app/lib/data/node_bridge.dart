@@ -12,6 +12,9 @@ final class PlatformNodeBridge implements NodeBridge {
   const PlatformNodeBridge();
 
   static const _methods = MethodChannel('dev.ave/node/methods.v1');
+  Future<NodeSnapshot> requestCapability(String capability) =>
+      command('request', capability);
+
   static const _events = EventChannel('dev.ave/node/events.v1');
 
   @override

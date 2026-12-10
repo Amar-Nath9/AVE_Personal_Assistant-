@@ -81,7 +81,7 @@ class NodeRegistry:
         for value in [*args.values(), *binding.resources.values()]:
             if isinstance(value, str):
                 check_surface(value)
-        if call.tool == "screen.inspect" and call.args.provider != "local":
+        if call.tool == "screen.inspect" and call.args.provider == "cloud" and mode.privacy_mode != "ALLOW_CLOUD":
             raise Rejected(403, "policy_blocked")
         if call.tool == "message.send":
             destination = binding.resources.get("destination", "")

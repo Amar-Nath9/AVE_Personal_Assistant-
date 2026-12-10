@@ -81,7 +81,13 @@ class Browser:
             return {"tool": tool, "site": self.site, "page": self.current, "revision": self.revision}
         if tool == "browser.extract":
             control = self.page.get_by_test_id(self.views[self.current][args.view])
-            if await control.count() != 1 or not await control.is_visible() or await control.is_editable():
+            if await control.count() != 1 or not await control.is_visible():
+                raise ValueError("Control is ambiguous or sensitive")
+            forbidden = await control.evaluate("""element => {
+                const fields = 'input,textarea,select,[contenteditable],[role="textbox"],[aria-hidden="true"]';
+                return element.isContentEditable || Boolean(element.closest(fields) || element.querySelector(fields));
+            }""")
+            if forbidden:
                 raise ValueError("Control is ambiguous or sensitive")
             text = (await control.inner_text(timeout=2500)).strip()[:2048]
             if not text or DENY.search(text):

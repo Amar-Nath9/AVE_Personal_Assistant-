@@ -215,13 +215,24 @@ async def renew(pool, row):
             return
 
 
+async def execute_once(state, row):
+    key = row["job_id"], row["lease_id"]
+    if key in state.operator_executing:
+        return False
+    state.operator_executing.add(key)
+    try:
+        return await execute(state, row)
+    finally:
+        state.operator_executing.remove(key)
+
+
 async def run_once(state):
     row = await claim(state.store.pool)
     if row is None:
         return False
     keeper = asyncio.create_task(renew(state.store.pool, row))
     try:
-        return await execute(state, row)
+        return await execute_once(state, row)
     finally:
         keeper.cancel()
         await asyncio.gather(keeper, return_exceptions=True)

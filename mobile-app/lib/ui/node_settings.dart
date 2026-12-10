@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 
 import '../data/node_bridge.dart';
 import 'clipboard_settings.dart';
+import 'tree_browser.dart';
 import '../models/operator_v2.dart';
 
 class NodeSettings extends StatefulWidget {
@@ -22,6 +23,7 @@ class _NodeSettingsState extends State<NodeSettings>
   final _recipient = TextEditingController();
   final _number = TextEditingController();
   final _revision = TextEditingController();
+  final _scopedPackage = TextEditingController();
   StreamSubscription<NodeSnapshot>? _subscription;
   NodeSnapshot? _snapshot;
   bool _busy = false;
@@ -86,6 +88,7 @@ class _NodeSettingsState extends State<NodeSettings>
     _recipient.dispose();
     _number.dispose();
     _revision.dispose();
+    _scopedPackage.dispose();
     super.dispose();
   }
 
@@ -184,8 +187,48 @@ class _NodeSettingsState extends State<NodeSettings>
             child: const Text('Allow selected contact lookup'),
           ),
           OutlinedButton(
-            onPressed: _busy ? null : () => _command('selectFileTree'),
+            onPressed: _busy ? null : () => _command('selectTextDocument'),
             child: const Text('Allow one text document'),
+          ),
+          OutlinedButton(
+            onPressed: _busy ? null : () => _command('selectFileTree'),
+            child: const Text('Allow a directory tree'),
+          ),
+          OutlinedButton(
+            onPressed: _snapshot?.grants['tree'] == true
+                ? () => Navigator.of(context).push(
+                    MaterialPageRoute<void>(
+                      builder: (_) => const TreeBrowser(),
+                    ),
+                  )
+                : null,
+            child: const Text('Browse allowed folder'),
+          ),
+          ExpansionTile(
+            title: const Text('Notification and accessibility access'),
+            children: [
+              TextField(
+                controller: _scopedPackage,
+                decoration: const InputDecoration(
+                  labelText: 'Allowed Android package',
+                ),
+              ),
+              for (final kind in ['notifications', 'accessibility']) ...[
+                OutlinedButton(
+                  onPressed: _busy
+                      ? null
+                      : () => _command('configureAppScope', {
+                          'kind': kind,
+                          'package': _scopedPackage.text.trim(),
+                        }),
+                  child: Text('Save package for $kind'),
+                ),
+                OutlinedButton(
+                  onPressed: _busy ? null : () => _command('request', kind),
+                  child: Text('Open $kind settings'),
+                ),
+              ],
+            ],
           ),
           OutlinedButton(
             onPressed: () => Navigator.of(context).push(

@@ -21,9 +21,9 @@ import kotlin.random.Random
 
 class NodeService : Service() {
     private val main = Handler(Looper.getMainLooper())
-    private var transport: NodeTransport? = null
+    @Volatile private var transport: NodeTransport? = null
     private var dot: OverlayDot? = null
-    private var enabled = false
+    @Volatile private var enabled = false
     private var attempt = 0
     private var ledger: NodeLedger? = null
     private var pending: ReviewedDraft? = null
@@ -45,7 +45,9 @@ class NodeService : Service() {
             val grant = Settings.canDrawOverlays(context)
             return mapOf("seq" to seq, "state" to state,
                 "overlay" to if (!grant) "needs_grant" else if (active?.dot != null) "visible" else "off",
-                "grants" to mapOf("overlay" to grant, "contacts" to canReadContacts(context), "file" to FileBridge.available(context)),
+                "grants" to mapOf("overlay" to grant, "contacts" to canReadContacts(context), "file" to FileBridge.available(context),
+                    "tree" to TreeBridge.available(context), "notifications" to NotificationBridge.available(context),
+                    "accessibility" to AccessibilityBridge.available(context)),
                 "error" to if (state == "error") "Executor connection unavailable" else null)
         }
 
@@ -120,7 +122,10 @@ class NodeService : Service() {
                 add("message.send")
                 if (canReadContacts(this@NodeService)) add("contacts.lookup")
             }
-            if (FileBridge.available(this@NodeService)) add("file.read")
+            if (FileBridge.available(this@NodeService) || TreeBridge.available(this@NodeService)) add("file.read")
+            if (TreeBridge.available(this@NodeService)) add("file.list")
+            if (NotificationBridge.available(this@NodeService)) add("notification.list")
+            if (AccessibilityBridge.available(this@NodeService)) addAll(listOf("accessibility.inspect", "accessibility.act"))
         }
         next.connect(tools, { status ->
             main.post {
@@ -158,11 +163,12 @@ class NodeService : Service() {
                 val digest = hash(payload.text("digest"))
                 val state = requireNotNull(ledger).lookup(effect, digest)
                 connection.send("receipt", JSONObject().put("effect_id", effect).put("digest", digest)
-                    .put("state", state).put("outcome", if (state == "applied") "handed_off" else JSONObject.NULL))
+                    .put("state", state).put("outcome", if (state == "applied") requireNotNull(ledger).outcome(effect, digest) else JSONObject.NULL))
             }
             "dispatch" -> {
                 val tool = payload.getJSONObject("call").text("tool")
-                if (tool == "contacts.lookup" || tool == "file.read") {
+                if (tool in setOf("contacts.lookup", "file.read", "file.list", "notification.list",
+                    "accessibility.inspect", "accessibility.act")) {
                     readScoped(payload, device, binding, connection)
                     return
                 }
@@ -191,10 +197,60 @@ class NodeService : Service() {
         val effect = identifier(payload.text("effect_id"))
         val lease = identifier(payload.text("lease_id"))
         val digest = hash(payload.text("digest"))
+        val stamp = payload.text("expires_at")
+        require(stamp.matches(Regex("\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(?:\\.\\d{1,6})?Z")))
+        val parser = java.text.SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ss'Z'", java.util.Locale.ROOT).apply {
+            timeZone = java.util.TimeZone.getTimeZone("UTC")
+            isLenient = false
+        }
+        val deadline = requireNotNull(parser.parse(stamp.take(19) + "Z")).time
         connection.authorize(job, effect, lease, digest) { granted ->
-            val data = if (granted) runCatching {
+            val resources = payload.getJSONObject("binding").getJSONObject("resources")
+            if (tool.startsWith("accessibility.")) {
+                main.post {
+                    if (!enabled || transport !== connection) return@post
+                    val status = runCatching {
+                        require(granted && System.currentTimeMillis() < deadline)
+                        val pkg = resources.text("package")
+                        val control = resources.text("resource_id")
+                        if (tool == "accessibility.inspect") {
+                            args.exact("app","control")
+                            "ok" to AccessibilityBridge.inspect(pkg, control, args.text("control"))
+                        } else {
+                            args.exact("app","control","operation","value")
+                            val journal = requireNotNull(ledger)
+                            val previous = journal.lookup(effect, digest)
+                            if (previous == "unknown") "unknown" to null
+                            else {
+                                if (previous == "absent") {
+                                    require(journal.start(effect, digest))
+                                    if (!AccessibilityBridge.act(pkg, control, args.text("operation"),
+                                            if (args.isNull("value")) null else args.text("value"))) {
+                                        error("Control action unavailable")
+                                    }
+                                    journal.finish(effect, digest, "applied")
+                                }
+                                "ok" to JSONObject().put("tool", tool).put("outcome", "applied")
+                            }
+                        }
+                    }.getOrElse { (if (tool == "accessibility.act") "unknown" else "unavailable") to null }
+                    connection.send("result", JSONObject().put("effect_id", effect).put("digest", digest)
+                        .put("status", status.first).put("data", status.second ?: JSONObject.NULL))
+                }
+                return@authorize
+            }
+            val data = if (granted && enabled && transport === connection && System.currentTimeMillis() < deadline) runCatching {
                 when (tool) {
                     "file.read" -> FileBridge.read(this, args)
+                    "file.list" -> {
+                        args.exact("root","entry")
+                        require(args.text("root") == "tree")
+                        TreeBridge.list(this, args.text("entry"))
+                    }
+                    "notification.list" -> {
+                        args.exact("app")
+                        NotificationBridge.read(this, args.text("app"), resources.text("package"))
+                    }
                     "contacts.lookup" -> {
                         args.exact("query","channel")
                         require(args.text("channel") in setOf("sms", "whatsapp"))

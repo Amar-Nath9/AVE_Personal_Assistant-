@@ -49,8 +49,11 @@ internal object FileBridge {
 
     fun read(context: Context, args: JSONObject): JSONObject {
         args.exact("root","entry")
-        require(args.text("root") == "selected" && args.text("entry") == "text")
-        val source = requireNotNull(eligible(context))
+        val source = if (args.text("root") == "tree") TreeBridge.file(context, args.text("entry"))
+        else {
+            require(args.text("root") == "selected" && args.text("entry") == "text")
+            requireNotNull(eligible(context))
+        }
         val resolver = context.contentResolver
         require(resolver.getType(source) == "text/plain")
         val content = requireNotNull(resolver.openInputStream(source)).use { stream ->

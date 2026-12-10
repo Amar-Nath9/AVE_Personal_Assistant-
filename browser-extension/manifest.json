@@ -1,0 +1,9 @@
+{
+  "manifest_version": 3,
+  "name": "AVE selected tab",
+  "version": "0.1.0",
+  "description": "Share context from the current AVE-managed tab after a toolbar click.",
+  "permissions": ["activeTab", "contextMenus", "nativeMessaging"],
+  "background": {"service_worker": "background.js"},
+  "action": {"default_title": "Share this AVE tab"}
+}

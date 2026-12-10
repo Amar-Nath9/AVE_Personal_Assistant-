@@ -19,9 +19,10 @@ from ave_shared.models import Contract
 from ave_shared.operator_v1 import Alias
 from ave_shared.operator_v2 import DispatchFrame, Hello, HelloFrame, LookupFrame, Receipt, ReceiptFrame, Result, ResultFrame
 from .browser_mcp import Browser
+from .attached_browser import AttachedBrowser
 from .browser_protocol import BrowserMCP
 from .operator_ledger import Ledger
-from . import desktop_ui, screen_inspect
+from . import cloud_vision, desktop_ui, screen_inspect
 
 BROWSER_TOOLS = ("browser.navigate", "browser.tab", "browser.extract", "browser.click", "browser.fill")
 DESKTOP_TOOLS = ("desktop.click", "desktop.type")
@@ -36,6 +37,11 @@ class BrowserConfig(Contract):
     bindings: dict[str, Hash]
     desktop: dict[Alias, desktop_ui.Surface] = Field(default_factory=dict)
     inspect_surface: Alias | None = None
+    extension_path: str | None = None
+    extension_origin: str | None = None
+    cloud_nlp_dir: str | None = None
+    cloud_provider_id: Hash | None = None
+    cloud_fields: list[Alias] = Field(default_factory=list, max_length=8)
 
 
 def checksum(dispatch):
@@ -48,7 +54,7 @@ def checksum(dispatch):
     return hashlib.sha256(json.dumps(data, separators=(",", ":"), sort_keys=True, ensure_ascii=False).encode()).hexdigest()
 
 
-async def apply(node, http, instance, dispatch, cfg, browser, ledger, tools, capture):
+async def apply(node, http, instance, dispatch, cfg, browser, ledger, tools, capture, release):
     call = dispatch.call
     fields = {"effect_id": dispatch.effect_id, "digest": dispatch.digest}
     if (dispatch.binding.target_device_id != node.heartbeat.device_id or call.tool not in tools
@@ -73,10 +79,21 @@ async def apply(node, http, instance, dispatch, cfg, browser, ledger, tools, cap
     try:
         async with asyncio.timeout(min(16 if call.tool == "screen.inspect" else 5, max(0, (dispatch.expires_at - datetime.now(timezone.utc)).total_seconds()))):
             if call.tool == "screen.inspect":
-                raw = capture.take(call)
+                if call.args.provider == "cloud":
+                    if release is None or call.args.surface != cfg.inspect_surface:
+                        raise ValueError("No source-side release")
+                    from ave_shared.vision_release import CloudImage
+                    lines = release.consume(call.args.turn, dispatch.binding.target_device_id,
+                                            dispatch.binding.resources.get("provider_id"), call.args.release,
+                                            datetime.now(timezone.utc))
+                    raw = CloudImage(released_at=release.timestamp, lines=lines).model_dump_json().encode()
+                    media_type = "application/json"
+                else:
+                    raw = capture.take(call)
+                    media_type = "image/png"
                 headers = node.headers() | {
                     "X-AVE-Instance": str(instance), "X-AVE-Lease": str(dispatch.lease_id),
-                    "X-AVE-Digest": dispatch.digest, "Content-Type": "image/png",
+                    "X-AVE-Digest": dispatch.digest, "Content-Type": media_type,
                 }
                 response = await http.post(f"{node.http_url}/v1/operator/vision/{dispatch.effect_id}/image",
                                            headers=headers, content=raw, timeout=15)
@@ -103,12 +120,26 @@ async def run(node, path):
 
     path = Path(path).resolve(strict=True)
     config = decode(BrowserConfig, path.read_bytes())
-    browser = Browser(config.site, config.pages, config.views, config.controls)
+    if config.extension_path is not None:
+        if not sys.stdin.isatty() or input("Open a dedicated AVE Chromium window? Type attach: ") != "attach":
+            raise ValueError("Local browser attachment consent required")
+        browser = AttachedBrowser(config.site, config.pages, config.views, config.controls,
+                                  config.extension_path, config.extension_origin or "")
+    else:
+        browser = Browser(config.site, config.pages, config.views, config.controls)
     tools = BROWSER_TOOLS + (DESKTOP_TOOLS if config.desktop and sys.platform == "win32" else ())
     capture = screen_inspect.LocalCapture()
+    release = None
     if config.inspect_surface is not None:
-        await capture.consent(config.desktop[config.inspect_surface])
-        if capture.preview is not None:
+        surface = config.desktop[config.inspect_surface]
+        if config.cloud_provider_id is not None:
+            if config.cloud_nlp_dir is None:
+                raise ValueError("Cloud release requires a local Presidio model")
+            release = await cloud_vision.consent(surface, config.cloud_fields, config.cloud_nlp_dir,
+                                                 config.cloud_provider_id, node.heartbeat.device_id)
+        else:
+            await capture.consent(surface)
+        if capture.preview is not None or release is not None:
             tools += ("screen.inspect",)
     device = node.heartbeat.device_id
     ledger_path = path.with_name(f"operator-{device}.sqlite3")
@@ -140,10 +171,13 @@ async def run(node, path):
                                         effect_id=key.effect_id, digest=key.digest, state=state, outcome=outcome))
                                 else:
                                     result = ResultFrame(v=1, type="result", payload=await apply(
-                                        node, http, instance, frame.payload, config, browser_mcp, ledger, tools, capture))
+                                        node, http, instance, frame.payload, config, browser_mcp, ledger, tools, capture, release))
                                 await ws.send(result.model_dump_json())
                     except (OSError, ValueError, TimeoutError, httpx.HTTPError, WebSocketException):
                         await asyncio.sleep(random.uniform(1, retry))
                         retry = min(30, retry * 2)
             finally:
-                await browser.context.close()
+                if isinstance(browser, AttachedBrowser):
+                    await browser.close()
+                else:
+                    await browser.context.close()

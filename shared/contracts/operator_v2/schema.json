@@ -63,6 +63,70 @@
       "title": "AccessibilityArgs",
       "type": "object"
     },
+    "AccessibilityInspect": {
+      "additionalProperties": false,
+      "properties": {
+        "args": {
+          "$ref": "#/$defs/AccessibilityInspectArgs"
+        },
+        "tool": {
+          "const": "accessibility.inspect",
+          "title": "Tool",
+          "type": "string"
+        }
+      },
+      "required": [
+        "tool",
+        "args"
+      ],
+      "title": "AccessibilityInspect",
+      "type": "object"
+    },
+    "AccessibilityInspectArgs": {
+      "additionalProperties": false,
+      "properties": {
+        "app": {
+          "pattern": "^[a-z0-9_-]{1,64}$",
+          "title": "App",
+          "type": "string"
+        },
+        "control": {
+          "pattern": "^[a-z0-9_-]{1,64}$",
+          "title": "Control",
+          "type": "string"
+        }
+      },
+      "required": [
+        "app",
+        "control"
+      ],
+      "title": "AccessibilityInspectArgs",
+      "type": "object"
+    },
+    "AccessibilityInspectResult": {
+      "additionalProperties": false,
+      "properties": {
+        "controls": {
+          "items": {
+            "$ref": "#/$defs/ControlInfo"
+          },
+          "maxItems": 1,
+          "title": "Controls",
+          "type": "array"
+        },
+        "tool": {
+          "const": "accessibility.inspect",
+          "title": "Tool",
+          "type": "string"
+        }
+      },
+      "required": [
+        "tool",
+        "controls"
+      ],
+      "title": "AccessibilityInspectResult",
+      "type": "object"
+    },
     "ActionResult": {
       "additionalProperties": false,
       "properties": {
@@ -530,6 +594,31 @@
       "title": "Contract",
       "type": "object"
     },
+    "ControlInfo": {
+      "additionalProperties": false,
+      "properties": {
+        "ref": {
+          "pattern": "^[a-z0-9_-]{1,64}$",
+          "title": "Ref",
+          "type": "string"
+        },
+        "role": {
+          "enum": [
+            "button",
+            "edit",
+            "text"
+          ],
+          "title": "Role",
+          "type": "string"
+        }
+      },
+      "required": [
+        "ref",
+        "role"
+      ],
+      "title": "ControlInfo",
+      "type": "object"
+    },
     "DesktopArgs": {
       "additionalProperties": false,
       "properties": {
@@ -627,6 +716,7 @@
           "discriminator": {
             "mapping": {
               "accessibility.act": "#/$defs/AccessibilityAction",
+              "accessibility.inspect": "#/$defs/AccessibilityInspect",
               "browser.click": "#/$defs/BrowserClick",
               "browser.extract": "#/$defs/BrowserExtract",
               "browser.fill": "#/$defs/BrowserFill",
@@ -635,6 +725,7 @@
               "contacts.lookup": "#/$defs/ContactLookup",
               "desktop.click": "#/$defs/DesktopClick",
               "desktop.type": "#/$defs/DesktopType",
+              "file.list": "#/$defs/FileList",
               "file.read": "#/$defs/FileRead",
               "message.send": "#/$defs/MessageSend",
               "notification.list": "#/$defs/NotificationList",
@@ -651,6 +742,12 @@
             },
             {
               "$ref": "#/$defs/FileRead"
+            },
+            {
+              "$ref": "#/$defs/FileList"
+            },
+            {
+              "$ref": "#/$defs/AccessibilityInspect"
             },
             {
               "$ref": "#/$defs/NotificationList"
@@ -886,6 +983,49 @@
       "title": "FileArgs",
       "type": "object"
     },
+    "FileList": {
+      "additionalProperties": false,
+      "properties": {
+        "args": {
+          "$ref": "#/$defs/FileArgs"
+        },
+        "tool": {
+          "const": "file.list",
+          "title": "Tool",
+          "type": "string"
+        }
+      },
+      "required": [
+        "tool",
+        "args"
+      ],
+      "title": "FileList",
+      "type": "object"
+    },
+    "FileListResult": {
+      "additionalProperties": false,
+      "properties": {
+        "entries": {
+          "items": {
+            "$ref": "#/$defs/TreeEntry"
+          },
+          "maxItems": 24,
+          "title": "Entries",
+          "type": "array"
+        },
+        "tool": {
+          "const": "file.list",
+          "title": "Tool",
+          "type": "string"
+        }
+      },
+      "required": [
+        "tool",
+        "entries"
+      ],
+      "title": "FileListResult",
+      "type": "object"
+    },
     "FileRead": {
       "additionalProperties": false,
       "properties": {
@@ -968,6 +1108,7 @@
             "discriminator": {
               "mapping": {
                 "accessibility.act": "#/$defs/AccessibilityAction",
+                "accessibility.inspect": "#/$defs/AccessibilityInspect",
                 "browser.click": "#/$defs/BrowserClick",
                 "browser.extract": "#/$defs/BrowserExtract",
                 "browser.fill": "#/$defs/BrowserFill",
@@ -980,6 +1121,7 @@
                 "desktop.type": "#/$defs/DesktopType",
                 "email.list": "#/$defs/EmailListCall",
                 "email.send": "#/$defs/EmailSendCall",
+                "file.list": "#/$defs/FileList",
                 "file.read": "#/$defs/FileRead",
                 "message.send": "#/$defs/MessageSend",
                 "node.run_script": "#/$defs/ScriptCall",
@@ -1024,6 +1166,12 @@
               },
               {
                 "$ref": "#/$defs/FileRead"
+              },
+              {
+                "$ref": "#/$defs/FileList"
+              },
+              {
+                "$ref": "#/$defs/AccessibilityInspect"
               },
               {
                 "$ref": "#/$defs/NotificationList"
@@ -1369,6 +1517,7 @@
           "discriminator": {
             "mapping": {
               "accessibility.act": "#/$defs/AccessibilityAction",
+              "accessibility.inspect": "#/$defs/AccessibilityInspect",
               "browser.click": "#/$defs/BrowserClick",
               "browser.extract": "#/$defs/BrowserExtract",
               "browser.fill": "#/$defs/BrowserFill",
@@ -1381,6 +1530,7 @@
               "desktop.type": "#/$defs/DesktopType",
               "email.list": "#/$defs/EmailListCall",
               "email.send": "#/$defs/EmailSendCall",
+              "file.list": "#/$defs/FileList",
               "file.read": "#/$defs/FileRead",
               "message.send": "#/$defs/MessageSend",
               "node.run_script": "#/$defs/ScriptCall",
@@ -1425,6 +1575,12 @@
             },
             {
               "$ref": "#/$defs/FileRead"
+            },
+            {
+              "$ref": "#/$defs/FileList"
+            },
+            {
+              "$ref": "#/$defs/AccessibilityInspect"
             },
             {
               "$ref": "#/$defs/NotificationList"
@@ -1653,6 +1809,7 @@
               "discriminator": {
                 "mapping": {
                   "accessibility.act": "#/$defs/ActionResult",
+                  "accessibility.inspect": "#/$defs/AccessibilityInspectResult",
                   "browser.click": "#/$defs/ActionResult",
                   "browser.extract": "#/$defs/TextResult",
                   "browser.fill": "#/$defs/ActionResult",
@@ -1661,6 +1818,7 @@
                   "contacts.lookup": "#/$defs/ContactResult",
                   "desktop.click": "#/$defs/ActionResult",
                   "desktop.type": "#/$defs/ActionResult",
+                  "file.list": "#/$defs/FileListResult",
                   "file.read": "#/$defs/TextResult",
                   "message.send": "#/$defs/MessageResult",
                   "notification.list": "#/$defs/NotificationResult",
@@ -1671,6 +1829,12 @@
               "oneOf": [
                 {
                   "$ref": "#/$defs/ContactResult"
+                },
+                {
+                  "$ref": "#/$defs/FileListResult"
+                },
+                {
+                  "$ref": "#/$defs/AccessibilityInspectResult"
                 },
                 {
                   "$ref": "#/$defs/NotificationResult"
@@ -2024,6 +2188,37 @@
         "revision"
       ],
       "title": "TextResult",
+      "type": "object"
+    },
+    "TreeEntry": {
+      "additionalProperties": false,
+      "properties": {
+        "kind": {
+          "enum": [
+            "directory",
+            "text"
+          ],
+          "title": "Kind",
+          "type": "string"
+        },
+        "name": {
+          "maxLength": 160,
+          "minLength": 1,
+          "title": "Name",
+          "type": "string"
+        },
+        "ref": {
+          "pattern": "^[0-9a-f]{64}$",
+          "title": "Ref",
+          "type": "string"
+        }
+      },
+      "required": [
+        "ref",
+        "name",
+        "kind"
+      ],
+      "title": "TreeEntry",
       "type": "object"
     }
   },

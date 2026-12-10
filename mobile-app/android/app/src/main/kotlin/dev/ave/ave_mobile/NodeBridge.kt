@@ -47,7 +47,25 @@ class NodeBridge(private val activity: Activity, messenger: BinaryMessenger) : E
                         return@setMethodCallHandler
                     }
                     "acceptClipboard" -> clipboard.accept()
-                    "selectFileTree" -> FileBridge.select(activity)
+                    "selectTextDocument" -> FileBridge.select(activity)
+                    "selectFileTree" -> TreeBridge.select(activity)
+                    "configureAppScope" -> {
+                        AndroidScope.save(activity, requireNotNull(call.argument("kind")), requireNotNull(call.argument("package")))
+                        AccessibilityBridge.refreshScope()
+                        NodeService.active?.pause()
+                    }
+                    "browseFileTree" -> {
+                        require(activity.hasWindowFocus())
+                        val ref = (call.arguments as? String) ?: "root"
+                        Thread {
+                            val entries = runCatching { TreeBridge.list(activity, ref).getJSONArray("entries").toString() }
+                            activity.runOnUiThread {
+                                if (entries.isSuccess && activity.hasWindowFocus()) result.success(entries.getOrThrow())
+                                else result.error("unavailable", "Document tree unavailable", null)
+                            }
+                        }.start()
+                        return@setMethodCallHandler
+                    }
                     "configureDraft" -> {
                         DraftBinding.save(activity, DraftBinding(requireNotNull(call.argument<String>("alias")),
                             requireNotNull(call.argument<String>("number")), requireNotNull(call.argument<String>("revision"))))
@@ -72,6 +90,10 @@ class NodeBridge(private val activity: Activity, messenger: BinaryMessenger) : E
                     "request" -> {
                         if (call.arguments == "contacts") {
                             activity.requestPermissions(arrayOf(Manifest.permission.READ_CONTACTS), 7402)
+                        } else if (call.arguments == "notifications") {
+                            activity.startActivity(Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS))
+                        } else if (call.arguments == "accessibility") {
+                            activity.startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS))
                         } else if (call.arguments == "overlay" && !Settings.canDrawOverlays(activity)) {
                             activity.startActivity(Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION,
                                 Uri.fromParts("package", activity.packageName, null)))

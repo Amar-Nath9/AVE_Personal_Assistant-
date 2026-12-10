@@ -10,6 +10,9 @@ from fastapi import APIRouter, Request
 from PIL import Image
 
 from ave_shared.operator_v2 import TextResult
+from ave_shared.client import decode
+from ave_shared.vision_release import CloudImage
+from .cloud_vision import cloud_image
 from . import job_worker
 from .auth import Rejected
 from .client_routes import bounded_body
@@ -44,7 +47,7 @@ async def image(effect_id: str, request: Request):
     effect = identifier(effect_id)
     leases = request.headers.getlist("X-AVE-Lease")
     digests = request.headers.getlist("X-AVE-Digest")
-    if (len(leases) != 1 or len(digests) != 1 or request.headers.getlist("content-type") != ["image/png"]):
+    if len(leases) != 1 or len(digests) != 1:
         raise Rejected(422, "invalid_body")
     lease = identifier(leases[0])
     async with state.store.authorized(identity, SCOPES) as (conn, device):
@@ -57,9 +60,20 @@ async def image(effect_id: str, request: Request):
     if (row is None or executor is None or executor.identity.claims.jti != identity.claims.jti
             or request.headers.getlist("X-AVE-Instance") != [str(executor.instance)]):
         raise Rejected(403, "forbidden")
-    _, call = job_worker.plan_entry(row)
-    if call.tool != "screen.inspect" or call.args.provider != "local":
+    entry, call = job_worker.plan_entry(row)
+    if call.tool != "screen.inspect":
         raise Rejected(403, "policy_blocked")
+    if call.args.provider == "cloud":
+        if request.headers.getlist("content-type") != ["application/json"]:
+            raise Rejected(422, "invalid_body")
+        try:
+            payload = decode(CloudImage, await bounded_body(request, 4096))
+        except ValueError:
+            raise Rejected(422, "invalid_body") from None
+        png, result = await cloud_image(state, identity, row, effect, entry, call, payload)
+        return TextResult(tool="screen.inspect", text=result[:2048], revision=hashlib.sha256(png).hexdigest())
+    if request.headers.getlist("content-type") != ["image/png"]:
+        raise Rejected(422, "invalid_body")
     model = os.getenv("AVE_VISION_MODEL", "").strip()
     if not model:
         raise Rejected(503, "unavailable")

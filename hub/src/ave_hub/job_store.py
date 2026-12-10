@@ -124,8 +124,9 @@ def entry_for(state, mode, intent, target, call):
             "resolved_resources": resources, "registry_digest": binding.fingerprint}
 
 
-async def submit(state, identity, request):
-    await authorized(state, identity, WRITE)
+async def submit(state, identity, request, *, nonce_claimed=False):
+    if not nonce_claimed:
+        await authorized(state, identity, WRITE)
     requester, owner = identity.claims.sub, identity.claims.login
     version = 2 if isinstance(request, JobSubmitV2) else 1
     if version == 2 and request.intent != "/run-listed":

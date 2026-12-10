@@ -1,7 +1,7 @@
 """FastAPI factory and single-worker lifecycle."""
 
 import asyncio
-from contextlib import asynccontextmanager
+from contextlib import AsyncExitStack, asynccontextmanager
 import time
 import os
 
@@ -21,7 +21,7 @@ from . import actor, job_worker, router as routing
 from .app_mcp import Registry
 from .operator_routes import router as operator_router
 from .presence import Sweeper
-from . import clipboard_relay, execution_gateway, operator_policy, vision_release
+from . import clipboard_relay, contacts_mcp, execution_gateway, messaging_mcp, operator_policy, vision_release
 from .routes import error_response, router, STORAGE_ERRORS
 from .settings import Settings
 from .store import Store
@@ -60,7 +60,10 @@ def create_app(settings=None, *, pool=None, clock=time.time, vector_client=None,
         approval_task = asyncio.create_task(approvals_loop(db_pool))
         job_task = asyncio.create_task(job_worker.work_forever(app.state))
         try:
-            yield
+            async with AsyncExitStack() as stack:
+                for endpoint in app.state.operator_mcps:
+                    await stack.enter_async_context(endpoint.app.router.lifespan_context(endpoint.app))
+                yield
         finally:
             approval_task.cancel()
             job_task.cancel()
@@ -89,6 +92,8 @@ def create_app(settings=None, *, pool=None, clock=time.time, vector_client=None,
     app.state.clipboard_relay = clipboard_relay.Relay()
     app.state.node_registry = operator_policy.NodeRegistry.load(settings.operator_dir)
     app.state.operator_outputs = {}
+    app.state.operator_executing = set()
+    app.state.operator_mcps = messaging_mcp.endpoints()
     app.state.scrubber = scrubber
     app.state.cloud_call = cloud_call
     app.state.encode_query = encode_query or Encoder(os.getenv('AVE_MODEL_DIR')).query
@@ -111,4 +116,6 @@ def create_app(settings=None, *, pool=None, clock=time.time, vector_client=None,
     app.include_router(execution_gateway.router)
     app.include_router(clipboard_relay.router)
     app.include_router(vision_release.router)
+    app.include_router(contacts_mcp.router)
+    app.include_router(messaging_mcp.router)
     return app
