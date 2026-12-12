@@ -34,11 +34,17 @@ services:
       AVE_VOICE_ENABLED: "${AVE_VOICE_ENABLED:-false}"
       AVE_PREVIEW_ENABLED: "${AVE_PREVIEW_ENABLED:-false}"
       AVE_SPEECH_DIR: /models/speech
+      TMP: /run/ave-speech-tmp
       AVE_CLOUD_PROVIDER: "${AVE_CLOUD_PROVIDER:-off}"
       AVE_CLOUD_URL: "${AVE_CLOUD_URL:-}"
       AVE_CLOUD_MODEL: "${AVE_CLOUD_MODEL:-}"
       AVE_CLOUD_KEY_FILE: "${AVE_CLOUD_KEY_FILE:-}"
       AVE_NLP_DIR: "${AVE_NLP_DIR:-/models/privacy/en}"
+      AVE_DUPLEX_ENABLED: "${AVE_DUPLEX_ENABLED:-false}"
+      AVE_LIVEKIT_WSS_URL: "${AVE_LIVEKIT_WSS_URL:-}"
+      AVE_LIVEKIT_INTERNAL_URL: http://voice-sfu:7880
+      AVE_LIVEKIT_KEY_PATH: /run/ave-operator/livekit-keys.yaml
+      AVE_OTLP_ENDPOINT: "${AVE_OTLP_ENDPOINT:-}"
       AVE_VISION_MODEL: "${AVE_VISION_MODEL:-}"
       AVE_MCP_HOST: "${AVE_MCP_HOST:-}"
       AVE_NODE_REGISTRY_FILE: "${AVE_NODE_REGISTRY_FILE:-}"
@@ -50,6 +56,7 @@ services:
     volumes:
       - ${AVE_MODEL_DIR:-../models}:/models:ro
       - ${AVE_OPERATOR_DIR:-../secrets/operator}:/run/ave-operator:ro
+      - duplex_socket:/run/ave-duplex
     depends_on:
       qdrant:
         condition: service_started
@@ -58,10 +65,82 @@ services:
     networks: [hub-net, edge-net]
     ports: ["127.0.0.1:8000:8000"]
     read_only: true
-    tmpfs: [/tmp]
+    tmpfs: ["/tmp", "/run/ave-speech-tmp:rw,exec,nosuid,nodev,mode=0700,uid=10001,gid=10001,size=64m"]
     cap_drop: [ALL]
     security_opt: ["no-new-privileges:true"]
+
+  voice-tailnet:
+    profiles: [duplex]
+    image: tailscale/tailscale@sha256:72c1e19e0aedca96b8533bbb0b4368564410ff20b17e53b804eb6c1f04a31be4
+    environment:
+      TS_HOSTNAME: ave-voice
+      TS_USERSPACE: "false"
+      TS_STATE_DIR: /var/lib/tailscale
+      TS_AUTHKEY: file:/run/secrets/voice_ts_authkey
+      TS_SERVE_CONFIG: /run/ave-serve/serve.json
+      TS_ACCEPT_DNS: "false"
+    cap_add: [NET_ADMIN]
+    devices: ["/dev/net/tun:/dev/net/tun"]
+    secrets: [voice_ts_authkey]
+    volumes:
+      - voice_ts_state:/var/lib/tailscale
+      - ./deploy/voice:/run/ave-serve:ro
+    networks:
+      hub-net:
+        aliases: [voice-sfu]
+        ipv4_address: "${AVE_VOICE_BRIDGE_IP:-172.30.94.10}"
+      edge-net: {}
+  livekit:
+    profiles: [duplex]
+    image: livekit/livekit-server@sha256:b0d5e14b41154c43a4b0128f58f82be2aa2ed1eaddbc4bb9aec2913b4fc23df2
+    network_mode: service:voice-tailnet
+    entrypoint: ["/bin/sh", "-ec"]
+    command:
+      - umask 077; cp /run/ave-livekit/keys.yaml /run/livekit-private/keys.yaml;
+        chmod 600 /run/livekit-private/keys.yaml;
+        exec /livekit-server --config /run/ave-livekit/livekit.yaml
+    tmpfs: ["/run/livekit-private:mode=0700"]
+    volumes:
+      - ${AVE_LIVEKIT_CONFIG_FILE:-../secrets/voice/livekit.yaml}:/run/ave-livekit/livekit.yaml:ro
+      - ${AVE_LIVEKIT_KEYS_FILE:-../secrets/operator/livekit-keys.yaml}:/run/ave-livekit/keys.yaml:ro
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+  otel-collector:
+    profiles: [observability]
+    image: otel/opentelemetry-collector@sha256:5aa3a4501ec3748a48ec7bc1558ce8803d8250f3f859cd8fbc789f3f771dac83
+    command: ["--config", "/etc/ave/collector.yaml"]
+    volumes:
+      - ./deploy/voice/otel-collector.yaml:/etc/ave/collector.yaml:ro
+    networks: [hub-net]
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+  pipecat-worker:
+    profiles: [duplex]
+    build:
+      context: .
+      dockerfile: hub/Dockerfile
+      args:
+        AVE_WITH_DUPLEX: "1"
+        AVE_WITH_VOICE: "1"
+    command: ["python", "-m", "ave_hub.duplex_worker"]
+    environment:
+      LOGURU_LEVEL: WARNING
+      TMP: /run/ave-speech-tmp
+      AVE_OTLP_ENDPOINT: "${AVE_OTLP_ENDPOINT:-}"
+    volumes:
+      - duplex_socket:/run/ave-duplex
+      - ${AVE_MODEL_DIR:-../models}:/models:ro
+    networks: [hub-net]
+    read_only: true
+    tmpfs: ["/tmp", "/run/ave-speech-tmp:rw,exec,nosuid,nodev,mode=0700,uid=10001,gid=10001,size=64m"]
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+
 volumes:
+  voice_ts_state:
+  duplex_socket:
   pgdata:
   qdrant_data:
   ollama_data:
@@ -69,9 +148,14 @@ networks:
   hub-net:
     driver: bridge
     internal: true
+    ipam:
+      config:
+        - subnet: "${AVE_VOICE_BRIDGE_SUBNET:-172.30.94.0/24}"
   edge-net:
     driver: bridge
 secrets:
+  voice_ts_authkey:
+    file: ${AVE_VOICE_TS_AUTHKEY_FILE:-../secrets/voice/tailscale-authkey}
   postgres_password:
     file: ${AVE_POSTGRES_PASSWORD_FILE:-../secrets/postgres-password}
   runtime_dsn:

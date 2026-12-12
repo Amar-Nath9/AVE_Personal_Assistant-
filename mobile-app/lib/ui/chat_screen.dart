@@ -16,6 +16,8 @@ import 'approval_card.dart';
 import 'citation_card.dart';
 import 'device_drawer.dart';
 import 'voice_note_bar.dart';
+import 'duplex_call.dart';
+import '../features/duplex_controller.dart';
 
 class ChatScreen extends StatefulWidget {
   const ChatScreen({
@@ -24,11 +26,13 @@ class ChatScreen extends StatefulWidget {
     required this.voice,
     required this.approvals,
     required this.settings,
+    this.duplex,
     super.key,
   });
   final SessionController session;
   final ChatController chat;
   final VoiceController voice;
+  final DuplexController? duplex;
   final ApprovalController approvals;
   final VoidCallback settings;
 
@@ -271,9 +275,12 @@ class _ChatScreenState extends State<ChatScreen> {
                           snapshot: session.devices,
                           online: session.online,
                         ),
+                      if (widget.duplex case final duplex?)
+                        DuplexCall(controller: duplex, online: session.online),
                       VoiceNoteBar(
                         controller: widget.voice,
-                        online: session.online,
+                        online:
+                            session.online && !(widget.duplex?.active ?? false),
                         snapshot: session.devices,
                       ),
                     ],

@@ -17,6 +17,12 @@ from .voice_service import worker as speech_worker
 from .knowledge_routes import router as knowledge_router
 from .projection import Projection
 from .auth import Rejected
+from ave_shared.duplex import private_media_origin
+from .duplex_media import LiveMedia
+from .duplex_routes import router as duplex_router
+from .duplex_sessions import Sessions
+from .voice_service import VOICE_SCOPES
+from .telemetry import configure as configure_telemetry
 from . import actor, job_worker, router as routing
 from .app_mcp import Registry
 from .operator_routes import router as operator_router
@@ -31,6 +37,28 @@ def create_app(settings=None, *, pool=None, clock=time.time, vector_client=None,
                chat_tokens=ollama_tokens, voice_worker=speech_worker, registry=None,
                propose=None, scrubber=routing.presidio, cloud_call=routing.cloud_http):
     settings = settings or Settings.from_environment()
+
+    async def watch_rooms(app):
+        async def authorize(identity):
+            async with app.state.store.pool.acquire() as conn:
+                await app.state.store.check_client(identity, VOICE_SCOPES, conn)
+
+        while True:
+            if app.state.duplex_sessions is None:
+                try:
+                    private_media_origin(settings.livekit_wss_url)
+                    media = LiveMedia(app.state, settings.livekit_key_path)
+                    async with asyncio.timeout(5):
+                        await media.recover()
+                    app.state.duplex_sessions = Sessions(app.state, media)
+                except (TimeoutError, ValueError, OSError):
+                    await asyncio.sleep(2)
+                    continue
+            try:
+                await app.state.duplex_sessions.sweep(authorize)
+            except STORAGE_ERRORS:
+                await app.state.duplex_sessions.shutdown()
+            await asyncio.sleep(2)
 
     def setup(app, db_pool):
         app.state.store = Store(db_pool, clock=lambda: app.state.clock())
@@ -48,7 +76,9 @@ def create_app(settings=None, *, pool=None, clock=time.time, vector_client=None,
     async def lifespan(app):
         db_pool = pool or await asyncpg.create_pool(settings.database_dsn, min_size=0,
                                                     max_size=8, timeout=5, command_timeout=5)
+        configure_telemetry("ave-hub", settings.otlp_endpoint)
         setup(app, db_pool)
+        room_task = asyncio.create_task(watch_rooms(app)) if settings.duplex_enabled else None
         task = asyncio.create_task(app.state.sweeper.run())
         url = os.getenv("AVE_QDRANT_URL")
         client = vector_client or (AsyncQdrantClient(url=url, timeout=5, check_compatibility=False,
@@ -65,6 +95,11 @@ def create_app(settings=None, *, pool=None, clock=time.time, vector_client=None,
                     await stack.enter_async_context(endpoint.app.router.lifespan_context(endpoint.app))
                 yield
         finally:
+            if room_task is not None:
+                room_task.cancel()
+                await asyncio.gather(room_task, return_exceptions=True)
+                if app.state.duplex_sessions is not None:
+                    await app.state.duplex_sessions.shutdown()
             approval_task.cancel()
             job_task.cancel()
             await asyncio.gather(approval_task, job_task, return_exceptions=True)
@@ -80,6 +115,7 @@ def create_app(settings=None, *, pool=None, clock=time.time, vector_client=None,
 
     app = FastAPI(lifespan=lifespan, docs_url=None, redoc_url=None, openapi_url=None)
     app.state.settings = settings
+    app.state.duplex_sessions = None
     app.state.clock = clock
     app.state.projection = None
     app.state.chat_tokens = chat_tokens
@@ -112,6 +148,7 @@ def create_app(settings=None, *, pool=None, clock=time.time, vector_client=None,
     app.include_router(router)
     app.include_router(knowledge_router)
     app.include_router(client_router)
+    app.include_router(duplex_router)
     app.include_router(operator_router)
     app.include_router(execution_gateway.router)
     app.include_router(clipboard_relay.router)

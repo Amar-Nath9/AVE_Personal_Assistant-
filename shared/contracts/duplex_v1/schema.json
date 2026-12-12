@@ -1,0 +1,876 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$defs": {
+    "AnswerFrame": {
+      "additionalProperties": false,
+      "properties": {
+        "v": {
+          "const": 1,
+          "title": "V",
+          "type": "integer"
+        },
+        "session_id": {
+          "format": "uuid",
+          "title": "Session Id",
+          "type": "string"
+        },
+        "seq": {
+          "maximum": 2147483647,
+          "minimum": 1,
+          "title": "Seq",
+          "type": "integer"
+        },
+        "turn": {
+          "anyOf": [
+            {
+              "format": "uuid",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Turn"
+        },
+        "epoch": {
+          "maximum": 2147483647,
+          "minimum": 0,
+          "title": "Epoch",
+          "type": "integer"
+        },
+        "type": {
+          "const": "answer",
+          "title": "Type",
+          "type": "string"
+        },
+        "payload": {
+          "$ref": "#/$defs/TrackBinding"
+        }
+      },
+      "required": [
+        "v",
+        "session_id",
+        "seq",
+        "turn",
+        "epoch",
+        "type",
+        "payload"
+      ],
+      "title": "AnswerFrame",
+      "type": "object"
+    },
+    "DraftFrame": {
+      "additionalProperties": false,
+      "properties": {
+        "v": {
+          "const": 1,
+          "title": "V",
+          "type": "integer"
+        },
+        "session_id": {
+          "format": "uuid",
+          "title": "Session Id",
+          "type": "string"
+        },
+        "seq": {
+          "maximum": 2147483647,
+          "minimum": 1,
+          "title": "Seq",
+          "type": "integer"
+        },
+        "turn": {
+          "anyOf": [
+            {
+              "format": "uuid",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Turn"
+        },
+        "epoch": {
+          "maximum": 2147483647,
+          "minimum": 0,
+          "title": "Epoch",
+          "type": "integer"
+        },
+        "type": {
+          "const": "job_draft_ready",
+          "title": "Type",
+          "type": "string"
+        },
+        "payload": {
+          "$ref": "#/$defs/Empty"
+        }
+      },
+      "required": [
+        "v",
+        "session_id",
+        "seq",
+        "turn",
+        "epoch",
+        "type",
+        "payload"
+      ],
+      "title": "DraftFrame",
+      "type": "object"
+    },
+    "Empty": {
+      "additionalProperties": false,
+      "properties": {},
+      "title": "Empty",
+      "type": "object"
+    },
+    "End": {
+      "additionalProperties": false,
+      "properties": {
+        "reason": {
+          "enum": [
+            "complete",
+            "interrupted",
+            "denied",
+            "error"
+          ],
+          "title": "Reason",
+          "type": "string"
+        }
+      },
+      "required": [
+        "reason"
+      ],
+      "title": "End",
+      "type": "object"
+    },
+    "EndFrame": {
+      "additionalProperties": false,
+      "properties": {
+        "v": {
+          "const": 1,
+          "title": "V",
+          "type": "integer"
+        },
+        "session_id": {
+          "format": "uuid",
+          "title": "Session Id",
+          "type": "string"
+        },
+        "seq": {
+          "maximum": 2147483647,
+          "minimum": 1,
+          "title": "Seq",
+          "type": "integer"
+        },
+        "turn": {
+          "anyOf": [
+            {
+              "format": "uuid",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Turn"
+        },
+        "epoch": {
+          "maximum": 2147483647,
+          "minimum": 0,
+          "title": "Epoch",
+          "type": "integer"
+        },
+        "type": {
+          "const": "end",
+          "title": "Type",
+          "type": "string"
+        },
+        "payload": {
+          "$ref": "#/$defs/End"
+        }
+      },
+      "required": [
+        "v",
+        "session_id",
+        "seq",
+        "turn",
+        "epoch",
+        "type",
+        "payload"
+      ],
+      "title": "EndFrame",
+      "type": "object"
+    },
+    "InterruptFrame": {
+      "additionalProperties": false,
+      "properties": {
+        "v": {
+          "const": 1,
+          "title": "V",
+          "type": "integer"
+        },
+        "session_id": {
+          "format": "uuid",
+          "title": "Session Id",
+          "type": "string"
+        },
+        "seq": {
+          "maximum": 2147483647,
+          "minimum": 1,
+          "title": "Seq",
+          "type": "integer"
+        },
+        "turn": {
+          "anyOf": [
+            {
+              "format": "uuid",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Turn"
+        },
+        "epoch": {
+          "maximum": 2147483647,
+          "minimum": 0,
+          "title": "Epoch",
+          "type": "integer"
+        },
+        "type": {
+          "const": "interrupt",
+          "title": "Type",
+          "type": "string"
+        },
+        "payload": {
+          "$ref": "#/$defs/Empty"
+        }
+      },
+      "required": [
+        "v",
+        "session_id",
+        "seq",
+        "turn",
+        "epoch",
+        "type",
+        "payload"
+      ],
+      "title": "InterruptFrame",
+      "type": "object"
+    },
+    "ListeningFrame": {
+      "additionalProperties": false,
+      "properties": {
+        "v": {
+          "const": 1,
+          "title": "V",
+          "type": "integer"
+        },
+        "session_id": {
+          "format": "uuid",
+          "title": "Session Id",
+          "type": "string"
+        },
+        "seq": {
+          "maximum": 2147483647,
+          "minimum": 1,
+          "title": "Seq",
+          "type": "integer"
+        },
+        "turn": {
+          "anyOf": [
+            {
+              "format": "uuid",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Turn"
+        },
+        "epoch": {
+          "maximum": 2147483647,
+          "minimum": 0,
+          "title": "Epoch",
+          "type": "integer"
+        },
+        "type": {
+          "const": "listening",
+          "title": "Type",
+          "type": "string"
+        },
+        "payload": {
+          "$ref": "#/$defs/Empty"
+        }
+      },
+      "required": [
+        "v",
+        "session_id",
+        "seq",
+        "turn",
+        "epoch",
+        "type",
+        "payload"
+      ],
+      "title": "ListeningFrame",
+      "type": "object"
+    },
+    "Offer": {
+      "additionalProperties": false,
+      "properties": {
+        "passages": {
+          "maxItems": 2,
+          "minItems": 2,
+          "prefixItems": [
+            {
+              "maxLength": 1024,
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "maxLength": 1024,
+              "minLength": 1,
+              "type": "string"
+            }
+          ],
+          "title": "Passages",
+          "type": "array"
+        },
+        "digest": {
+          "pattern": "^[0-9a-f]{64}$",
+          "title": "Digest",
+          "type": "string"
+        },
+        "provider": {
+          "enum": [
+            "openai",
+            "anthropic"
+          ],
+          "title": "Provider",
+          "type": "string"
+        },
+        "origin": {
+          "maxLength": 254,
+          "pattern": "^https://[a-zA-Z0-9.-]+(?::[0-9]+)?$",
+          "title": "Origin",
+          "type": "string"
+        }
+      },
+      "required": [
+        "passages",
+        "digest",
+        "provider",
+        "origin"
+      ],
+      "title": "Offer",
+      "type": "object"
+    },
+    "PlayedFrame": {
+      "additionalProperties": false,
+      "properties": {
+        "v": {
+          "const": 1,
+          "title": "V",
+          "type": "integer"
+        },
+        "session_id": {
+          "format": "uuid",
+          "title": "Session Id",
+          "type": "string"
+        },
+        "seq": {
+          "maximum": 2147483647,
+          "minimum": 1,
+          "title": "Seq",
+          "type": "integer"
+        },
+        "turn": {
+          "anyOf": [
+            {
+              "format": "uuid",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Turn"
+        },
+        "epoch": {
+          "maximum": 2147483647,
+          "minimum": 0,
+          "title": "Epoch",
+          "type": "integer"
+        },
+        "type": {
+          "const": "played",
+          "title": "Type",
+          "type": "string"
+        },
+        "payload": {
+          "$ref": "#/$defs/TrackBinding"
+        }
+      },
+      "required": [
+        "v",
+        "session_id",
+        "seq",
+        "turn",
+        "epoch",
+        "type",
+        "payload"
+      ],
+      "title": "PlayedFrame",
+      "type": "object"
+    },
+    "ReadyFrame": {
+      "additionalProperties": false,
+      "properties": {
+        "v": {
+          "const": 1,
+          "title": "V",
+          "type": "integer"
+        },
+        "session_id": {
+          "format": "uuid",
+          "title": "Session Id",
+          "type": "string"
+        },
+        "seq": {
+          "maximum": 2147483647,
+          "minimum": 1,
+          "title": "Seq",
+          "type": "integer"
+        },
+        "turn": {
+          "anyOf": [
+            {
+              "format": "uuid",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Turn"
+        },
+        "epoch": {
+          "maximum": 2147483647,
+          "minimum": 0,
+          "title": "Epoch",
+          "type": "integer"
+        },
+        "type": {
+          "const": "ready",
+          "title": "Type",
+          "type": "string"
+        },
+        "payload": {
+          "$ref": "#/$defs/Empty"
+        }
+      },
+      "required": [
+        "v",
+        "session_id",
+        "seq",
+        "turn",
+        "epoch",
+        "type",
+        "payload"
+      ],
+      "title": "ReadyFrame",
+      "type": "object"
+    },
+    "ReleaseFrame": {
+      "additionalProperties": false,
+      "properties": {
+        "v": {
+          "const": 1,
+          "title": "V",
+          "type": "integer"
+        },
+        "session_id": {
+          "format": "uuid",
+          "title": "Session Id",
+          "type": "string"
+        },
+        "seq": {
+          "maximum": 2147483647,
+          "minimum": 1,
+          "title": "Seq",
+          "type": "integer"
+        },
+        "turn": {
+          "anyOf": [
+            {
+              "format": "uuid",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Turn"
+        },
+        "epoch": {
+          "maximum": 2147483647,
+          "minimum": 0,
+          "title": "Epoch",
+          "type": "integer"
+        },
+        "type": {
+          "const": "release_offer",
+          "title": "Type",
+          "type": "string"
+        },
+        "payload": {
+          "$ref": "#/$defs/Offer"
+        }
+      },
+      "required": [
+        "v",
+        "session_id",
+        "seq",
+        "turn",
+        "epoch",
+        "type",
+        "payload"
+      ],
+      "title": "ReleaseFrame",
+      "type": "object"
+    },
+    "Timing": {
+      "additionalProperties": false,
+      "properties": {
+        "kind": {
+          "enum": [
+            "first_audio",
+            "local_mute"
+          ],
+          "title": "Kind",
+          "type": "string"
+        },
+        "ms": {
+          "maximum": 60000,
+          "minimum": 0,
+          "title": "Ms",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "kind",
+        "ms"
+      ],
+      "title": "Timing",
+      "type": "object"
+    },
+    "TimingFrame": {
+      "additionalProperties": false,
+      "properties": {
+        "v": {
+          "const": 1,
+          "title": "V",
+          "type": "integer"
+        },
+        "session_id": {
+          "format": "uuid",
+          "title": "Session Id",
+          "type": "string"
+        },
+        "seq": {
+          "maximum": 2147483647,
+          "minimum": 1,
+          "title": "Seq",
+          "type": "integer"
+        },
+        "turn": {
+          "anyOf": [
+            {
+              "format": "uuid",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Turn"
+        },
+        "epoch": {
+          "maximum": 2147483647,
+          "minimum": 0,
+          "title": "Epoch",
+          "type": "integer"
+        },
+        "type": {
+          "const": "timing",
+          "title": "Type",
+          "type": "string"
+        },
+        "payload": {
+          "$ref": "#/$defs/Timing"
+        }
+      },
+      "required": [
+        "v",
+        "session_id",
+        "seq",
+        "turn",
+        "epoch",
+        "type",
+        "payload"
+      ],
+      "title": "TimingFrame",
+      "type": "object"
+    },
+    "TrackBinding": {
+      "additionalProperties": false,
+      "properties": {
+        "track_sid": {
+          "maxLength": 128,
+          "minLength": 1,
+          "title": "Track Sid",
+          "type": "string"
+        }
+      },
+      "required": [
+        "track_sid"
+      ],
+      "title": "TrackBinding",
+      "type": "object"
+    },
+    "Transcript": {
+      "additionalProperties": false,
+      "properties": {
+        "text": {
+          "maxLength": 2048,
+          "minLength": 1,
+          "title": "Text",
+          "type": "string"
+        }
+      },
+      "required": [
+        "text"
+      ],
+      "title": "Transcript",
+      "type": "object"
+    },
+    "TranscriptFrame": {
+      "additionalProperties": false,
+      "properties": {
+        "v": {
+          "const": 1,
+          "title": "V",
+          "type": "integer"
+        },
+        "session_id": {
+          "format": "uuid",
+          "title": "Session Id",
+          "type": "string"
+        },
+        "seq": {
+          "maximum": 2147483647,
+          "minimum": 1,
+          "title": "Seq",
+          "type": "integer"
+        },
+        "turn": {
+          "anyOf": [
+            {
+              "format": "uuid",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Turn"
+        },
+        "epoch": {
+          "maximum": 2147483647,
+          "minimum": 0,
+          "title": "Epoch",
+          "type": "integer"
+        },
+        "type": {
+          "const": "transcript",
+          "title": "Type",
+          "type": "string"
+        },
+        "payload": {
+          "$ref": "#/$defs/Transcript"
+        }
+      },
+      "required": [
+        "v",
+        "session_id",
+        "seq",
+        "turn",
+        "epoch",
+        "type",
+        "payload"
+      ],
+      "title": "TranscriptFrame",
+      "type": "object"
+    },
+    "VoiceGrant": {
+      "additionalProperties": false,
+      "properties": {
+        "v": {
+          "const": 1,
+          "title": "V",
+          "type": "integer"
+        },
+        "session_id": {
+          "format": "uuid",
+          "title": "Session Id",
+          "type": "string"
+        },
+        "room": {
+          "pattern": "^ave-v-[0-9a-f-]{36}$",
+          "title": "Room",
+          "type": "string"
+        },
+        "wss_url": {
+          "title": "Wss Url",
+          "type": "string"
+        },
+        "token": {
+          "maxLength": 2048,
+          "minLength": 1,
+          "title": "Token",
+          "type": "string"
+        },
+        "join_expires_at": {
+          "format": "date-time",
+          "title": "Join Expires At",
+          "type": "string"
+        },
+        "session_expires_at": {
+          "format": "date-time",
+          "title": "Session Expires At",
+          "type": "string"
+        }
+      },
+      "required": [
+        "v",
+        "session_id",
+        "room",
+        "wss_url",
+        "token",
+        "join_expires_at",
+        "session_expires_at"
+      ],
+      "title": "VoiceGrant",
+      "type": "object"
+    },
+    "VoiceOpen": {
+      "additionalProperties": false,
+      "properties": {
+        "v": {
+          "const": 1,
+          "title": "V",
+          "type": "integer"
+        },
+        "request_id": {
+          "format": "uuid",
+          "title": "Request Id",
+          "type": "string"
+        }
+      },
+      "required": [
+        "v",
+        "request_id"
+      ],
+      "title": "VoiceOpen",
+      "type": "object"
+    },
+    "VoiceRelease": {
+      "additionalProperties": false,
+      "properties": {
+        "turn": {
+          "format": "uuid",
+          "title": "Turn",
+          "type": "string"
+        },
+        "digest": {
+          "pattern": "^[0-9a-f]{64}$",
+          "title": "Digest",
+          "type": "string"
+        },
+        "provider": {
+          "enum": [
+            "openai",
+            "anthropic"
+          ],
+          "title": "Provider",
+          "type": "string"
+        },
+        "origin": {
+          "maxLength": 254,
+          "pattern": "^https://[a-zA-Z0-9.-]+(?::[0-9]+)?$",
+          "title": "Origin",
+          "type": "string"
+        }
+      },
+      "required": [
+        "turn",
+        "digest",
+        "provider",
+        "origin"
+      ],
+      "title": "VoiceRelease",
+      "type": "object"
+    },
+    "VoiceFrame": {
+      "oneOf": [
+        {
+          "$ref": "#/$defs/ReadyFrame"
+        },
+        {
+          "$ref": "#/$defs/ListeningFrame"
+        },
+        {
+          "$ref": "#/$defs/InterruptFrame"
+        },
+        {
+          "$ref": "#/$defs/PlayedFrame"
+        },
+        {
+          "$ref": "#/$defs/TimingFrame"
+        },
+        {
+          "$ref": "#/$defs/TranscriptFrame"
+        },
+        {
+          "$ref": "#/$defs/AnswerFrame"
+        },
+        {
+          "$ref": "#/$defs/EndFrame"
+        },
+        {
+          "$ref": "#/$defs/ReleaseFrame"
+        },
+        {
+          "$ref": "#/$defs/DraftFrame"
+        }
+      ],
+      "discriminator": {
+        "propertyName": "type",
+        "mapping": {
+          "ready": "#/$defs/ReadyFrame",
+          "listening": "#/$defs/ListeningFrame",
+          "interrupt": "#/$defs/InterruptFrame",
+          "played": "#/$defs/PlayedFrame",
+          "timing": "#/$defs/TimingFrame",
+          "transcript": "#/$defs/TranscriptFrame",
+          "answer": "#/$defs/AnswerFrame",
+          "end": "#/$defs/EndFrame",
+          "release_offer": "#/$defs/ReleaseFrame",
+          "job_draft_ready": "#/$defs/DraftFrame"
+        }
+      }
+    }
+  }
+}

@@ -6,10 +6,13 @@ import 'package:uuid/uuid.dart';
 import 'data/approval_repository.dart';
 import 'data/chat_repository.dart';
 import 'data/credentials.dart';
+import 'data/duplex_repository.dart';
 import 'data/hub_transport.dart';
 import 'data/voice_repository.dart';
 import 'features/approval_controller.dart';
 import 'features/chat_controller.dart';
+import 'features/duplex_controller.dart';
+import 'dart:async';
 import 'features/session_controller.dart';
 import 'features/voice_controller.dart';
 import 'models/client_state.dart';
@@ -57,6 +60,19 @@ final voiceProvider = ChangeNotifierProvider<VoiceController>(
   ),
 );
 
+final duplexProvider = ChangeNotifierProvider<DuplexController>((ref) {
+  final notes = ref.read(voiceProvider);
+  final transport = PrivateHubTransport(
+    ref.watch(clockProvider),
+    ref.watch(nonceProvider),
+  );
+  final repo = DuplexRepository(transport, ref.watch(nonceProvider));
+  return DuplexController(ref.read(sessionProvider), repo, () async {
+    await notes.cancel();
+    return notes.repository.media.permission();
+  });
+});
+
 class AveApp extends ConsumerStatefulWidget {
   const AveApp({super.key});
 
@@ -84,6 +100,7 @@ class _AveAppState extends ConsumerState<AveApp> with WidgetsBindingObserver {
     } else if (state == AppLifecycleState.paused ||
         state == AppLifecycleState.hidden ||
         state == AppLifecycleState.detached) {
+      unawaited(ref.read(duplexProvider).stop());
       session.pause();
     }
   }
@@ -100,6 +117,7 @@ class _AveAppState extends ConsumerState<AveApp> with WidgetsBindingObserver {
     final chat = ref.watch(chatProvider);
     final voice = ref.watch(voiceProvider);
     final approvals = ref.watch(approvalProvider);
+    final duplex = ref.watch(duplexProvider);
     final phase = session.state.phase;
     final needsCredentials =
         phase == SessionPhase.unconfigured ||
@@ -136,7 +154,11 @@ class _AveAppState extends ConsumerState<AveApp> with WidgetsBindingObserver {
               chat: chat,
               voice: voice,
               approvals: approvals,
-              settings: () => setState(() => configure = true),
+              duplex: duplex,
+              settings: () {
+                unawaited(duplex.stop());
+                setState(() => configure = true);
+              },
             ),
     );
   }

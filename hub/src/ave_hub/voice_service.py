@@ -113,12 +113,28 @@ def verify_assets(root, operation):
 
 
 def run_inference(operation, root, payload):
+    import onnxruntime
+
+    onnxruntime.disable_telemetry_events()
     directory = verify_assets(root, operation)
     if operation == "stt":
+        import numpy as np
         from faster_whisper import WhisperModel
 
-        model = WhisperModel(str(directory), device="cpu", compute_type="int8", local_files_only=True)
-        segments, _ = model.transcribe(BytesIO(payload), language="en", beam_size=1)
+        if len(payload) > MAX_WAV or pcm_wave_rate(payload) != 16000:
+            raise ValueError("Expected bounded 16 kHz PCM audio")
+        samples = np.frombuffer(payload, dtype="<i2", offset=44).astype(np.float32)
+        samples /= 32768.0
+
+        threads = min(4, os.cpu_count() or 1)
+        model = WhisperModel(str(directory), device="cpu", compute_type="int8",
+                             local_files_only=True, cpu_threads=threads)
+        segments, _ = model.transcribe(
+            samples, language="en", beam_size=2, temperature=0.0, without_timestamps=True,
+            condition_on_previous_text=False, max_new_tokens=128, vad_filter=True,
+            vad_parameters={"threshold": 0.55, "min_speech_duration_ms": 160,
+                            "min_silence_duration_ms": 400, "speech_pad_ms": 180},
+        )
         text = ""
         for segment in segments:
             text = (text + " " + segment.text.strip()).strip()

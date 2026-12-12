@@ -13,6 +13,7 @@ from ave_shared.operator_v2 import Dispatch, DispatchFrame, Lookup, LookupFrame,
 from . import approval_store, job_store as jobs, policy
 from .app_mcp import Applied, canonical
 from .auth import Rejected
+from .telemetry import traced
 from .privacy import PrivacyBlocked, Vault
 from .operator_policy import email_connector_call
 
@@ -292,6 +293,7 @@ async def execute_node(state, row, step, call, entry, recovering):
             await complete(state, row, step, error="effect_unknown" if recovering else "unavailable")
 
 
+@traced("tool.execute")
 async def execute(state, row):
     work = await prepare(state, row)
     if work is None:

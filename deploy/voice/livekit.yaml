@@ -1,0 +1,23 @@
+# Render both placeholders into a private deployment copy before launch.
+port: 7880
+bind_addresses: ["127.0.0.1", "__BRIDGE_IP__"]
+key_file: /run/livekit-private/keys.yaml
+rtc:
+  use_external_ip: false
+  udp_port: 7882
+  tcp_port: 7881
+  # Explicit loopback sink replaces the LiveKit public STUN default.
+  stun_servers: ["127.0.0.1:9"]
+  ips:
+    includes: ["__BRIDGE_IP__/32", "__TAIL_IP__/32"]
+turn:
+  enabled: false
+room:
+  auto_create: false
+  max_participants: 2
+  empty_timeout: 30
+  departure_timeout: 5
+  enabled_codecs:
+    - mime: audio/opus
+logging:
+  level: warn

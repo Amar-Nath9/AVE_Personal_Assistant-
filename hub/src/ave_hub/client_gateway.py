@@ -130,7 +130,7 @@ class Session:
                 if allowed_approvals and not allowed:
                     raise CloseSession(1008)
                 allowed_approvals = allowed
-                installed = self.operator and await conn.fetchval("SELECT to_regclass('agent_jobs') IS NOT NULL")
+                installed = bool(self.operator) and await conn.fetchval("SELECT to_regclass('agent_jobs') IS NOT NULL")
                 cards = await conn.fetch("""
                     SELECT a.* FROM client_approvals a JOIN devices d ON d.device_id=a.target_device_id
                     WHERE a.approver_device_id=$1 AND a.owner_login=$2 AND NOT d.revoked AND d.login=$2

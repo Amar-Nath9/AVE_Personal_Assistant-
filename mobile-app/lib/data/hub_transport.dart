@@ -62,6 +62,25 @@ final class PrivateHubTransport implements HubTransport {
     'X-Request-Timestamp': '$timestamp',
   };
 
+  Future<void> closeDuplex(Credentials credentials, String path) async {
+    if (!RegExp(r'^/v1/client/duplex/sessions/[0-9a-f-]{36}$').hasMatch(path)) {
+      throw const FormatException('Invalid duplex route');
+    }
+    final uri = credentials.origin.replace(path: path);
+    try {
+      final response = await _http.deleteUri<void>(
+        uri,
+        options: Options(
+          headers: headers(credentials),
+          receiveTimeout: const Duration(seconds: 3),
+        ),
+      );
+      if (response.statusCode != 204) throw const HubFailure(0, 'close_failed');
+    } on DioException {
+      throw const HubFailure(0, 'connection_failed');
+    }
+  }
+
   @override
   Future<HubSocket> connect(Credentials credentials) async {
     final uri = credentials.origin.replace(

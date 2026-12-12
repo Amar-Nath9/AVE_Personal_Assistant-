@@ -9,6 +9,7 @@ from qdrant_client import models as q
 from ave_shared.knowledge import KnowledgeHit, KnowledgeSearchResponse
 from ave_shared.models import DeviceStatus
 from .auth import Rejected
+from .telemetry import traced
 from .projection import VECTOR_ERRORS, match, path_parts as path_parts
 
 
@@ -53,6 +54,26 @@ async def finalize(store, identity, admitted):
             yield admission
 
 
+async def ranked_points(client, collection, dense, sparse, selector, limit, *, arm="rrf"):
+    options = {"query_filter": selector, "limit": limit, "with_payload": True, "with_vectors": False}
+    lexical = q.SparseVector(**sparse.model_dump()) if sparse.indices else None
+    if arm == "dense":
+        options.update(query=dense, using="dense")
+    elif arm == "bm25":
+        if lexical is None:
+            return []
+        options.update(query=lexical, using="bm25")
+    elif arm == "rrf":
+        legs = [q.Prefetch(query=dense, using="dense", filter=selector, limit=limit * 4)]
+        if lexical is not None:
+            legs.append(q.Prefetch(query=lexical, using="bm25", filter=selector, limit=limit * 4))
+        options.update(prefetch=legs, query=q.FusionQuery(fusion=q.Fusion.RRF))
+    else:
+        raise ValueError("Unknown ranking arm")
+    return (await client.query_points(collection, **options)).points
+
+
+@traced("knowledge.retrieve")
 async def find(store, projection, encode, identity, request, *, admitted=False):
     claims = identity.claims
     scope = "knowledge:read"
@@ -89,13 +110,8 @@ async def find(store, projection, encode, identity, request, *, admitted=False):
                     conditions.append(q.FieldCondition(key="modified_at", range=q.DatetimeRange(
                         gte=request.modified_from, lt=request.modified_before)))
                 selector = q.Filter(must=conditions)
-                legs = [q.Prefetch(query=dense, using="dense", filter=selector, limit=request.limit * 4)]
-                if sparse.indices:
-                    legs.append(q.Prefetch(query=q.SparseVector(**sparse.model_dump()), using="bm25",
-                                           filter=selector, limit=request.limit * 4))
-                results = (await projection.client.query_points(
-                    projection.collection, prefetch=legs, query=q.FusionQuery(fusion=q.Fusion.RRF),
-                    query_filter=selector, limit=request.limit, with_payload=True, with_vectors=False)).points
+                results = await ranked_points(projection.client, projection.collection, dense, sparse,
+                                              selector, request.limit)
             except SEARCH_ERRORS:
                 raise Rejected(503, "unavailable") from None
         try:

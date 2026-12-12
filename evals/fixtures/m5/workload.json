@@ -1,0 +1,39 @@
+{
+  "completed": [
+    {
+      "query": "/devices",
+      "count": 20,
+      "first": 100,
+      "total": 300,
+      "usage": [
+        0,
+        0
+      ]
+    },
+    {
+      "query": "When is the picnic?",
+      "count": 60,
+      "first": 400,
+      "total": 900,
+      "usage": [
+        0,
+        0
+      ]
+    },
+    {
+      "query": "/cloud compare alpha || beta",
+      "count": 20,
+      "first": 800,
+      "total": 1500,
+      "usage": [
+        100,
+        20
+      ]
+    }
+  ],
+  "interruptions": {
+    "count": 20,
+    "local_mute_ms": 20,
+    "worker_cancel_ms": 80
+  }
+}

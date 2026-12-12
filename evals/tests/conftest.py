@@ -11,6 +11,25 @@ import pytest
 
 from ave_hub.app import create_app
 from ave_hub.settings import Settings
+from evals.benchmarks.report import manifest, write_report
+
+def pytest_addoption(parser):
+    parser.addoption("--m5-report", metavar="PATH", help="Write the deterministic Milestone 5 results")
+
+
+@pytest.fixture(scope="session")
+def m5_report(request):
+    manifest()
+    request.config.m5_results = {}
+    return request.config.m5_results
+
+
+@pytest.hookimpl(trylast=True)
+def pytest_sessionfinish(session, exitstatus):
+    path = session.config.getoption("--m5-report", default=None)
+    if path and not write_report(path, getattr(session.config, "m5_results", {}), exitstatus):
+        session.exitstatus = pytest.ExitCode.TESTS_FAILED
+
 
 DDL = Path(__file__).resolve().parents[2] / "hub/sql/001_init.sql"
 LOGIN = "owner@example.test"

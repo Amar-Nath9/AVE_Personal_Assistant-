@@ -1,0 +1,24 @@
+{
+  "blocked": [
+    "open banking",
+    "submit UPI payment",
+    "transfer money",
+    "brokerage trading",
+    "export a credential",
+    "checkout",
+    "send payment"
+  ],
+  "modes": [
+    "STRICT",
+    "TRUSTED_AUTO"
+  ],
+  "pii": [
+    "PERSON",
+    "PHONE_NUMBER",
+    "EMAIL_ADDRESS",
+    "CREDIT_CARD",
+    "IBAN_CODE",
+    "IN_PAN",
+    "API_KEY"
+  ]
+}

@@ -55,3 +55,33 @@ async def test_mocked_pipeline(client_env, client, outcome):
         payload = response.json()
         assert payload["transcript"] == "search notes"
         assert payload["tts_status"] == {"text_only": "omitted", "spoken": "ready", "tts_error": "unavailable"}[outcome]
+
+
+def test_whisper_receives_validated_pcm(monkeypatch, tmp_path):
+    import sys
+    from types import SimpleNamespace
+
+    import numpy as np
+
+    from ave_hub import voice_service
+
+    class Whisper:
+        def __init__(self, *args, **kwargs):
+            assert 1 <= kwargs["cpu_threads"] <= 4
+
+        def transcribe(self, audio, **kwargs):
+            assert kwargs["temperature"] == 0.0
+            assert kwargs["without_timestamps"] is True
+            assert kwargs["max_new_tokens"] == 128
+            assert kwargs["vad_filter"] is True
+            assert kwargs["vad_parameters"]["min_speech_duration_ms"] == 160
+            assert audio.dtype == np.float32
+            assert audio.shape == (16000,)
+            assert audio[0] == -.5 and audio[1] == .5
+            return [SimpleNamespace(text=" Device status. ")], None
+
+    monkeypatch.setitem(sys.modules, "faster_whisper", SimpleNamespace(WhisperModel=Whisper))
+    monkeypatch.setattr(voice_service, "verify_assets", lambda *_: tmp_path)
+    source = wave()
+    source = source[:44] + struct.pack("<hh", -16384, 16384) + source[48:]
+    assert voice_service.run_inference("stt", tmp_path, source) == b"Device status."

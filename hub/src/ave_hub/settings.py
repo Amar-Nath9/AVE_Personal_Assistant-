@@ -27,6 +27,12 @@ class Settings:
     app_registry_file: str = ""
     operator_dir: str = "/run/ave-operator"
 
+    duplex_enabled: bool = False
+    livekit_wss_url: str = ""
+    livekit_internal_url: str = "http://voice-sfu:7880"
+    livekit_key_path: str = "/run/ave-operator/livekit-keys.yaml"
+    otlp_endpoint: str = ""
+
     @classmethod
     def from_environment(cls) -> "Settings":
         login = os.environ["AVE_OWNER_LOGIN"]
@@ -45,4 +51,9 @@ class Settings:
                    cloud_url=os.getenv("AVE_CLOUD_URL", ""), cloud_model=os.getenv("AVE_CLOUD_MODEL", ""),
                    cloud_key_file=os.getenv("AVE_CLOUD_KEY_FILE", ""),
                    nlp_dir=os.getenv("AVE_NLP_DIR", "/models/privacy/en"),
-                   app_registry_file=os.getenv("AVE_APP_REGISTRY_FILE", ""))
+                   app_registry_file=os.getenv("AVE_APP_REGISTRY_FILE", ""),
+                   duplex_enabled=os.getenv("AVE_DUPLEX_ENABLED") == "true",
+                   livekit_wss_url=os.getenv("AVE_LIVEKIT_WSS_URL", ""),
+                   livekit_internal_url=os.getenv("AVE_LIVEKIT_INTERNAL_URL", "http://voice-sfu:7880"),
+                   livekit_key_path=os.getenv("AVE_LIVEKIT_KEY_PATH", "/run/ave-operator/livekit-keys.yaml"),
+                   otlp_endpoint=os.getenv("AVE_OTLP_ENDPOINT", ""))
