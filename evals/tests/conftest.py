@@ -11,6 +11,25 @@ import pytest
 
 from ave_hub.app import create_app
 from ave_hub.settings import Settings
+from evals.benchmarks.report import manifest, write_report
+
+def pytest_addoption(parser):
+    parser.addoption("--m5-report", metavar="PATH", help="Write the deterministic Milestone 5 results")
+
+
+@pytest.fixture(scope="session")
+def m5_report(request):
+    manifest()
+    request.config.m5_results = {}
+    return request.config.m5_results
+
+
+@pytest.hookimpl(trylast=True)
+def pytest_sessionfinish(session, exitstatus):
+    path = session.config.getoption("--m5-report", default=None)
+    if path and not write_report(path, getattr(session.config, "m5_results", {}), exitstatus):
+        session.exitstatus = pytest.ExitCode.TESTS_FAILED
+
 
 DDL = Path(__file__).resolve().parents[2] / "hub/sql/001_init.sql"
 LOGIN = "owner@example.test"
@@ -70,3 +89,35 @@ def heartbeat(env, **changes):
 async def client(env):
     async with httpx.AsyncClient(transport=httpx.ASGITransport(app=env[0]), base_url="http://test") as client:
         yield client
+
+@pytest.fixture
+async def knowledge_env(env):
+    _, db, _, _, device = env
+    await db.execute(DDL.with_name("002_knowledge.sql").read_text(encoding="utf-8"))
+    await db.execute(
+        "UPDATE devices SET scopes=scopes || ARRAY['sync:write','knowledge:read']::text[] WHERE device_id=$1",
+        device,
+    )
+    return env
+
+
+@pytest.fixture
+async def client_env(knowledge_env):
+    _, db, _, _, device = knowledge_env
+    await db.execute(DDL.with_name("003_client_approvals.sql").read_text())
+    await db.execute("""
+        UPDATE devices SET scopes=scopes || ARRAY['client:chat','client:voice','approvals:write','approvals:preview']
+        WHERE device_id=$1
+        """, device)
+    return knowledge_env
+
+
+@pytest.fixture
+async def operator_env(client_env):
+    _, db, _, _, device = client_env
+    await db.execute(DDL.with_name("004_router_jobs.sql").read_text(encoding="utf-8"))
+    await db.execute("""
+        UPDATE devices SET scopes=scopes || ARRAY['jobs:read','jobs:write','policy:read','policy:write']
+        WHERE device_id=$1
+    """, device)
+    return client_env

@@ -16,6 +16,7 @@ ave-evals = {workspace = true}
 members = ["shared", "hub", "node-daemon", "evals"]
 
 [tool.pytest.ini_options]
+pythonpath = ["."]
 testpaths = ["evals/tests"]
 asyncio_mode = "auto"
-markers = ["deployment: Compose or live tailnet acceptance"]
+markers = ["deployment: Compose or live tailnet acceptance", "privacy_model: provisioned offline Presidio model", "m5_benchmark: deterministic Milestone 5 benchmark"]

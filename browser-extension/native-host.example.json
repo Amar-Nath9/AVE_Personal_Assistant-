@@ -1,0 +1,7 @@
+{
+  "name": "dev.ave.tab_host",
+  "description": "AVE selected-tab receiver",
+  "path": "ABSOLUTE_PATH_TO_AVE_TAB_HOST_EXECUTABLE",
+  "type": "stdio",
+  "allowed_origins": ["chrome-extension://REPLACE_WITH_PRIVATE_PROFILE_EXTENSION_ID/"]
+}

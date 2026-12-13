@@ -1,0 +1,44 @@
+[
+  {
+    "model": "JobSubmitV2",
+    "valid": true,
+    "value": {
+      "request_id": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+      "target_device_id": "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb",
+      "intent": "/run-listed",
+      "allowed_steps": [
+        {
+          "tool": "message.send",
+          "args": {
+            "channel": "sms",
+            "recipient": "sam",
+            "body": "Meeting finished",
+            "revision": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "subject": null
+          }
+        }
+      ]
+    }
+  },
+  {
+    "model": "JobSubmitV2",
+    "valid": false,
+    "value": {
+      "request_id": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+      "target_device_id": "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb",
+      "intent": "/run-listed",
+      "allowed_steps": [
+        {
+          "tool": "message.send",
+          "args": {
+            "channel": "sms",
+            "recipient": "sam",
+            "body": "Meeting finished",
+            "revision": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "subject": "Invalid for SMS"
+          }
+        }
+      ]
+    }
+  }
+]

@@ -3,7 +3,7 @@
 ## Scope and skill loading
 - Build the custom single-user hub and nodes over the existing Tailscale network.
 - Modules are shared/, hub/, node-daemon/, browser-extension/, mobile-app/, evals/.
-- Work on the requested milestone. Mobile, browser and voice implementations are deferred.
+- Work on the requested milestone. Milestone 2B covers Flutter and Dart in mobile-app/. Native platform, browser and voice work remains deferred.
 - Read only the relevant installed skill and its needed companion files for each task.
 - ECC guidance is advisory where examples conflict with these project choices.
 - Skills come from https://github.com/affaan-m/ECC.git at revision
@@ -80,3 +80,9 @@
 - Name branches and commit subjects for their actual engineering purpose.
 - Omit assistant branding, ChatGPT/Codex labels and generated attribution trailers.
 - Before committing, inspect staged files and diff. Exclude secrets and local caches.
+
+## Milestone 2B · Flutter mobile client
+- Apply Dart null safety, immutable UI state, and constructor-injected repositories under mobile-app/.
+- Use the configured private Tailscale HTTPS endpoint with normal certificate verification and the hub's scoped device auth.
+- Unit-test repositories and state transitions. Widget-test loading, offline, error, and retry states with fakes.
+- Run dart format, flutter analyze, and flutter test for mobile changes.

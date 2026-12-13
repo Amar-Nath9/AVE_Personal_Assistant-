@@ -1,0 +1,1220 @@
+{
+  "$defs": {
+    "CalendarListArgs": {
+      "additionalProperties": false,
+      "properties": {
+        "calendar": {
+          "pattern": "^[a-z0-9_-]{1,64}$",
+          "title": "Calendar",
+          "type": "string"
+        },
+        "from": {
+          "format": "date-time",
+          "title": "From",
+          "type": "string"
+        },
+        "to": {
+          "format": "date-time",
+          "title": "To",
+          "type": "string"
+        }
+      },
+      "required": [
+        "calendar",
+        "from",
+        "to"
+      ],
+      "title": "CalendarListArgs",
+      "type": "object"
+    },
+    "CalendarListCall": {
+      "additionalProperties": false,
+      "properties": {
+        "tool": {
+          "const": "calendar.list",
+          "title": "Tool",
+          "type": "string"
+        },
+        "args": {
+          "$ref": "#/$defs/CalendarListArgs"
+        }
+      },
+      "required": [
+        "tool",
+        "args"
+      ],
+      "title": "CalendarListCall",
+      "type": "object"
+    },
+    "CalendarUpdateArgs": {
+      "additionalProperties": false,
+      "properties": {
+        "calendar": {
+          "pattern": "^[a-z0-9_-]{1,64}$",
+          "title": "Calendar",
+          "type": "string"
+        },
+        "event": {
+          "pattern": "^[a-z0-9_-]{1,64}$",
+          "title": "Event",
+          "type": "string"
+        },
+        "title": {
+          "maxLength": 160,
+          "minLength": 1,
+          "title": "Title",
+          "type": "string"
+        },
+        "start": {
+          "format": "date-time",
+          "title": "Start",
+          "type": "string"
+        },
+        "end": {
+          "format": "date-time",
+          "title": "End",
+          "type": "string"
+        }
+      },
+      "required": [
+        "calendar",
+        "event",
+        "title",
+        "start",
+        "end"
+      ],
+      "title": "CalendarUpdateArgs",
+      "type": "object"
+    },
+    "CalendarUpdateCall": {
+      "additionalProperties": false,
+      "properties": {
+        "tool": {
+          "const": "calendar.update",
+          "title": "Tool",
+          "type": "string"
+        },
+        "args": {
+          "$ref": "#/$defs/CalendarUpdateArgs"
+        }
+      },
+      "required": [
+        "tool",
+        "args"
+      ],
+      "title": "CalendarUpdateCall",
+      "type": "object"
+    },
+    "ChatRequest": {
+      "additionalProperties": false,
+      "properties": {
+        "request_id": {
+          "format": "uuid",
+          "title": "Request Id",
+          "type": "string"
+        },
+        "query": {
+          "maxLength": 512,
+          "minLength": 1,
+          "title": "Query",
+          "type": "string"
+        }
+      },
+      "required": [
+        "request_id",
+        "query"
+      ],
+      "title": "ChatRequest",
+      "type": "object"
+    },
+    "CloudRelease": {
+      "additionalProperties": false,
+      "properties": {
+        "provider": {
+          "enum": [
+            "openai",
+            "anthropic"
+          ],
+          "title": "Provider",
+          "type": "string"
+        },
+        "origin": {
+          "maxLength": 256,
+          "minLength": 1,
+          "title": "Origin",
+          "type": "string"
+        }
+      },
+      "required": [
+        "provider",
+        "origin"
+      ],
+      "title": "CloudRelease",
+      "type": "object"
+    },
+    "EffectCheck": {
+      "additionalProperties": false,
+      "properties": {
+        "lease_id": {
+          "format": "uuid",
+          "title": "Lease Id",
+          "type": "string"
+        },
+        "digest": {
+          "pattern": "^[0-9a-f]{64}$",
+          "title": "Digest",
+          "type": "string"
+        }
+      },
+      "required": [
+        "lease_id",
+        "digest"
+      ],
+      "title": "EffectCheck",
+      "type": "object"
+    },
+    "EmailListArgs": {
+      "additionalProperties": false,
+      "properties": {
+        "folder": {
+          "pattern": "^[a-z0-9_-]{1,64}$",
+          "title": "Folder",
+          "type": "string"
+        },
+        "limit": {
+          "maximum": 10,
+          "minimum": 1,
+          "title": "Limit",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "folder",
+        "limit"
+      ],
+      "title": "EmailListArgs",
+      "type": "object"
+    },
+    "EmailListCall": {
+      "additionalProperties": false,
+      "properties": {
+        "tool": {
+          "const": "email.list",
+          "title": "Tool",
+          "type": "string"
+        },
+        "args": {
+          "$ref": "#/$defs/EmailListArgs"
+        }
+      },
+      "required": [
+        "tool",
+        "args"
+      ],
+      "title": "EmailListCall",
+      "type": "object"
+    },
+    "EmailSendArgs": {
+      "additionalProperties": false,
+      "properties": {
+        "to": {
+          "pattern": "^[a-z0-9_-]{1,64}$",
+          "title": "To",
+          "type": "string"
+        },
+        "subject": {
+          "maxLength": 160,
+          "minLength": 1,
+          "title": "Subject",
+          "type": "string"
+        },
+        "text": {
+          "maxLength": 2048,
+          "minLength": 1,
+          "title": "Text",
+          "type": "string"
+        }
+      },
+      "required": [
+        "to",
+        "subject",
+        "text"
+      ],
+      "title": "EmailSendArgs",
+      "type": "object"
+    },
+    "EmailSendCall": {
+      "additionalProperties": false,
+      "properties": {
+        "tool": {
+          "const": "email.send",
+          "title": "Tool",
+          "type": "string"
+        },
+        "args": {
+          "$ref": "#/$defs/EmailSendArgs"
+        }
+      },
+      "required": [
+        "tool",
+        "args"
+      ],
+      "title": "EmailSendCall",
+      "type": "object"
+    },
+    "EvidenceFact": {
+      "additionalProperties": false,
+      "properties": {
+        "source": {
+          "enum": [
+            "knowledge",
+            "web",
+            "calendar",
+            "email",
+            "tasks"
+          ],
+          "title": "Source",
+          "type": "string"
+        },
+        "ref": {
+          "format": "uuid",
+          "title": "Ref",
+          "type": "string"
+        },
+        "revision": {
+          "maxLength": 80,
+          "minLength": 1,
+          "title": "Revision",
+          "type": "string"
+        },
+        "fact": {
+          "maxLength": 256,
+          "minLength": 1,
+          "title": "Fact",
+          "type": "string"
+        }
+      },
+      "required": [
+        "source",
+        "ref",
+        "revision",
+        "fact"
+      ],
+      "title": "EvidenceFact",
+      "type": "object"
+    },
+    "JobAck": {
+      "additionalProperties": false,
+      "properties": {
+        "job_id": {
+          "format": "uuid",
+          "title": "Job Id",
+          "type": "string"
+        }
+      },
+      "required": [
+        "job_id"
+      ],
+      "title": "JobAck",
+      "type": "object"
+    },
+    "JobNotice": {
+      "additionalProperties": false,
+      "properties": {
+        "job_id": {
+          "format": "uuid",
+          "title": "Job Id",
+          "type": "string"
+        },
+        "state": {
+          "enum": [
+            "completed",
+            "failed",
+            "cancelled"
+          ],
+          "title": "State",
+          "type": "string"
+        },
+        "updated_at": {
+          "format": "date-time",
+          "title": "Updated At",
+          "type": "string"
+        },
+        "error": {
+          "anyOf": [
+            {
+              "enum": [
+                "policy_blocked",
+                "forbidden",
+                "unavailable",
+                "expired",
+                "denied",
+                "effect_unknown",
+                "cancelled",
+                "invalid_plan"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Error"
+        }
+      },
+      "required": [
+        "job_id",
+        "state",
+        "updated_at",
+        "error"
+      ],
+      "title": "JobNotice",
+      "type": "object"
+    },
+    "JobResult": {
+      "additionalProperties": false,
+      "properties": {
+        "job_id": {
+          "format": "uuid",
+          "title": "Job Id",
+          "type": "string"
+        },
+        "state": {
+          "enum": [
+            "queued",
+            "running",
+            "awaiting_approval",
+            "completed",
+            "failed",
+            "cancelled"
+          ],
+          "title": "State",
+          "type": "string"
+        },
+        "step": {
+          "maximum": 8,
+          "minimum": 0,
+          "title": "Step",
+          "type": "integer"
+        },
+        "total": {
+          "maximum": 8,
+          "minimum": 1,
+          "title": "Total",
+          "type": "integer"
+        },
+        "updated_at": {
+          "format": "date-time",
+          "title": "Updated At",
+          "type": "string"
+        },
+        "error": {
+          "anyOf": [
+            {
+              "enum": [
+                "policy_blocked",
+                "forbidden",
+                "unavailable",
+                "expired",
+                "denied",
+                "effect_unknown",
+                "cancelled",
+                "invalid_plan"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Error"
+        },
+        "results": {
+          "items": {
+            "$ref": "#/$defs/StepResult"
+          },
+          "maxItems": 8,
+          "title": "Results",
+          "type": "array"
+        }
+      },
+      "required": [
+        "job_id",
+        "state",
+        "step",
+        "total",
+        "updated_at",
+        "error",
+        "results"
+      ],
+      "title": "JobResult",
+      "type": "object"
+    },
+    "JobSubmit": {
+      "additionalProperties": false,
+      "properties": {
+        "request_id": {
+          "format": "uuid",
+          "title": "Request Id",
+          "type": "string"
+        },
+        "target_device_id": {
+          "format": "uuid",
+          "title": "Target Device Id",
+          "type": "string"
+        },
+        "intent": {
+          "maxLength": 512,
+          "minLength": 1,
+          "title": "Intent",
+          "type": "string"
+        },
+        "allowed_steps": {
+          "items": {
+            "discriminator": {
+              "mapping": {
+                "calendar.list": "#/$defs/CalendarListCall",
+                "calendar.update": "#/$defs/CalendarUpdateCall",
+                "email.list": "#/$defs/EmailListCall",
+                "email.send": "#/$defs/EmailSendCall",
+                "node.run_script": "#/$defs/ScriptCall",
+                "tasks.complete": "#/$defs/TasksCompleteCall",
+                "tasks.list": "#/$defs/TasksListCall",
+                "web.search": "#/$defs/SearchCall"
+              },
+              "propertyName": "tool"
+            },
+            "oneOf": [
+              {
+                "$ref": "#/$defs/SearchCall"
+              },
+              {
+                "$ref": "#/$defs/CalendarListCall"
+              },
+              {
+                "$ref": "#/$defs/CalendarUpdateCall"
+              },
+              {
+                "$ref": "#/$defs/EmailListCall"
+              },
+              {
+                "$ref": "#/$defs/EmailSendCall"
+              },
+              {
+                "$ref": "#/$defs/TasksListCall"
+              },
+              {
+                "$ref": "#/$defs/TasksCompleteCall"
+              },
+              {
+                "$ref": "#/$defs/ScriptCall"
+              }
+            ]
+          },
+          "maxItems": 8,
+          "minItems": 1,
+          "title": "Allowed Steps",
+          "type": "array"
+        }
+      },
+      "required": [
+        "request_id",
+        "target_device_id",
+        "intent",
+        "allowed_steps"
+      ],
+      "title": "JobSubmit",
+      "type": "object"
+    },
+    "JobTerminalFrame": {
+      "additionalProperties": false,
+      "properties": {
+        "v": {
+          "const": 1,
+          "title": "V",
+          "type": "integer"
+        },
+        "type": {
+          "const": "job.terminal",
+          "title": "Type",
+          "type": "string"
+        },
+        "payload": {
+          "$ref": "#/$defs/JobNotice"
+        }
+      },
+      "required": [
+        "v",
+        "type",
+        "payload"
+      ],
+      "title": "JobTerminalFrame",
+      "type": "object"
+    },
+    "JobView": {
+      "additionalProperties": false,
+      "properties": {
+        "job_id": {
+          "format": "uuid",
+          "title": "Job Id",
+          "type": "string"
+        },
+        "state": {
+          "enum": [
+            "queued",
+            "running",
+            "awaiting_approval",
+            "completed",
+            "failed",
+            "cancelled"
+          ],
+          "title": "State",
+          "type": "string"
+        },
+        "step": {
+          "maximum": 8,
+          "minimum": 0,
+          "title": "Step",
+          "type": "integer"
+        },
+        "total": {
+          "maximum": 8,
+          "minimum": 1,
+          "title": "Total",
+          "type": "integer"
+        },
+        "updated_at": {
+          "format": "date-time",
+          "title": "Updated At",
+          "type": "string"
+        },
+        "error": {
+          "anyOf": [
+            {
+              "enum": [
+                "policy_blocked",
+                "forbidden",
+                "unavailable",
+                "expired",
+                "denied",
+                "effect_unknown",
+                "cancelled",
+                "invalid_plan"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Error"
+        }
+      },
+      "required": [
+        "job_id",
+        "state",
+        "step",
+        "total",
+        "updated_at",
+        "error"
+      ],
+      "title": "JobView",
+      "type": "object"
+    },
+    "OperatorChatAdmission": {
+      "additionalProperties": false,
+      "properties": {
+        "nonce": {
+          "format": "uuid",
+          "title": "Nonce",
+          "type": "string"
+        },
+        "timestamp": {
+          "maximum": 999999999999,
+          "minimum": 0,
+          "title": "Timestamp",
+          "type": "integer"
+        },
+        "request": {
+          "$ref": "#/$defs/ChatRequest"
+        },
+        "cloud_release": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/CloudRelease"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        }
+      },
+      "required": [
+        "nonce",
+        "timestamp",
+        "request"
+      ],
+      "title": "OperatorChatAdmission",
+      "type": "object"
+    },
+    "OperatorChatFrame": {
+      "additionalProperties": false,
+      "properties": {
+        "v": {
+          "const": 1,
+          "title": "V",
+          "type": "integer"
+        },
+        "type": {
+          "const": "chat.request",
+          "title": "Type",
+          "type": "string"
+        },
+        "payload": {
+          "$ref": "#/$defs/OperatorChatAdmission"
+        }
+      },
+      "required": [
+        "v",
+        "type",
+        "payload"
+      ],
+      "title": "OperatorChatFrame",
+      "type": "object"
+    },
+    "PolicyUpdate": {
+      "additionalProperties": false,
+      "properties": {
+        "action_mode": {
+          "enum": [
+            "STRICT",
+            "TRUSTED_AUTO"
+          ],
+          "title": "Action Mode",
+          "type": "string"
+        },
+        "privacy_mode": {
+          "enum": [
+            "STRICT",
+            "ALLOW_CLOUD"
+          ],
+          "title": "Privacy Mode",
+          "type": "string"
+        },
+        "expected_version": {
+          "maximum": 9223372036854775807,
+          "minimum": 0,
+          "title": "Expected Version",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "action_mode",
+        "privacy_mode",
+        "expected_version"
+      ],
+      "title": "PolicyUpdate",
+      "type": "object"
+    },
+    "PolicyView": {
+      "additionalProperties": false,
+      "properties": {
+        "action_mode": {
+          "enum": [
+            "STRICT",
+            "TRUSTED_AUTO"
+          ],
+          "title": "Action Mode",
+          "type": "string"
+        },
+        "privacy_mode": {
+          "enum": [
+            "STRICT",
+            "ALLOW_CLOUD"
+          ],
+          "title": "Privacy Mode",
+          "type": "string"
+        },
+        "version": {
+          "maximum": 9223372036854775807,
+          "minimum": 0,
+          "title": "Version",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "action_mode",
+        "privacy_mode",
+        "version"
+      ],
+      "title": "PolicyView",
+      "type": "object"
+    },
+    "RealApprovalCard": {
+      "additionalProperties": false,
+      "properties": {
+        "approval_id": {
+          "format": "uuid",
+          "title": "Approval Id",
+          "type": "string"
+        },
+        "job_id": {
+          "format": "uuid",
+          "title": "Job Id",
+          "type": "string"
+        },
+        "target_device_id": {
+          "format": "uuid",
+          "title": "Target Device Id",
+          "type": "string"
+        },
+        "approver_device_id": {
+          "format": "uuid",
+          "title": "Approver Device Id",
+          "type": "string"
+        },
+        "action_sha256": {
+          "pattern": "^[0-9a-f]{64}$",
+          "title": "Action Sha256",
+          "type": "string"
+        },
+        "action": {
+          "enum": [
+            "calendar.update",
+            "email.send",
+            "tasks.complete",
+            "node.run_script"
+          ],
+          "title": "Action",
+          "type": "string"
+        },
+        "action_summary": {
+          "maxLength": 160,
+          "minLength": 1,
+          "title": "Action Summary",
+          "type": "string"
+        },
+        "risk_tier": {
+          "const": "high",
+          "title": "Risk Tier",
+          "type": "string"
+        },
+        "created_at": {
+          "format": "date-time",
+          "title": "Created At",
+          "type": "string"
+        },
+        "expires_at": {
+          "format": "date-time",
+          "title": "Expires At",
+          "type": "string"
+        },
+        "state": {
+          "enum": [
+            "pending",
+            "approved",
+            "denied",
+            "expired"
+          ],
+          "title": "State",
+          "type": "string"
+        },
+        "step_no": {
+          "maximum": 7,
+          "minimum": 0,
+          "title": "Step No",
+          "type": "integer"
+        },
+        "details": {
+          "discriminator": {
+            "mapping": {
+              "calendar.list": "#/$defs/CalendarListCall",
+              "calendar.update": "#/$defs/CalendarUpdateCall",
+              "email.list": "#/$defs/EmailListCall",
+              "email.send": "#/$defs/EmailSendCall",
+              "node.run_script": "#/$defs/ScriptCall",
+              "tasks.complete": "#/$defs/TasksCompleteCall",
+              "tasks.list": "#/$defs/TasksListCall",
+              "web.search": "#/$defs/SearchCall"
+            },
+            "propertyName": "tool"
+          },
+          "oneOf": [
+            {
+              "$ref": "#/$defs/SearchCall"
+            },
+            {
+              "$ref": "#/$defs/CalendarListCall"
+            },
+            {
+              "$ref": "#/$defs/CalendarUpdateCall"
+            },
+            {
+              "$ref": "#/$defs/EmailListCall"
+            },
+            {
+              "$ref": "#/$defs/EmailSendCall"
+            },
+            {
+              "$ref": "#/$defs/TasksListCall"
+            },
+            {
+              "$ref": "#/$defs/TasksCompleteCall"
+            },
+            {
+              "$ref": "#/$defs/ScriptCall"
+            }
+          ],
+          "title": "Details"
+        },
+        "resolved_resources": {
+          "patternProperties": {
+            "^[a-z0-9_-]{1,64}$": {
+              "maxLength": 160,
+              "minLength": 1,
+              "type": "string"
+            }
+          },
+          "title": "Resolved Resources",
+          "type": "object"
+        },
+        "registry_digest": {
+          "pattern": "^[0-9a-f]{64}$",
+          "title": "Registry Digest",
+          "type": "string"
+        }
+      },
+      "required": [
+        "approval_id",
+        "job_id",
+        "target_device_id",
+        "approver_device_id",
+        "action_sha256",
+        "action",
+        "action_summary",
+        "risk_tier",
+        "created_at",
+        "expires_at",
+        "state",
+        "step_no",
+        "details",
+        "resolved_resources",
+        "registry_digest"
+      ],
+      "title": "RealApprovalCard",
+      "type": "object"
+    },
+    "RealApprovalFrame": {
+      "additionalProperties": false,
+      "properties": {
+        "v": {
+          "const": 1,
+          "title": "V",
+          "type": "integer"
+        },
+        "type": {
+          "const": "approval.card",
+          "title": "Type",
+          "type": "string"
+        },
+        "payload": {
+          "$ref": "#/$defs/RealApprovalCard"
+        }
+      },
+      "required": [
+        "v",
+        "type",
+        "payload"
+      ],
+      "title": "RealApprovalFrame",
+      "type": "object"
+    },
+    "RealDecisionReceipt": {
+      "additionalProperties": false,
+      "properties": {
+        "decision_id": {
+          "format": "uuid",
+          "title": "Decision Id",
+          "type": "string"
+        },
+        "card": {
+          "$ref": "#/$defs/RealApprovalCard"
+        },
+        "decided_at": {
+          "format": "date-time",
+          "title": "Decided At",
+          "type": "string"
+        }
+      },
+      "required": [
+        "decision_id",
+        "card",
+        "decided_at"
+      ],
+      "title": "RealDecisionReceipt",
+      "type": "object"
+    },
+    "ScriptArgs": {
+      "additionalProperties": false,
+      "properties": {
+        "script": {
+          "pattern": "^[a-z0-9_-]{1,64}$",
+          "title": "Script",
+          "type": "string"
+        },
+        "sha256": {
+          "pattern": "^[0-9a-f]{64}$",
+          "title": "Sha256",
+          "type": "string"
+        }
+      },
+      "required": [
+        "script",
+        "sha256"
+      ],
+      "title": "ScriptArgs",
+      "type": "object"
+    },
+    "ScriptCall": {
+      "additionalProperties": false,
+      "properties": {
+        "tool": {
+          "const": "node.run_script",
+          "title": "Tool",
+          "type": "string"
+        },
+        "args": {
+          "$ref": "#/$defs/ScriptArgs"
+        }
+      },
+      "required": [
+        "tool",
+        "args"
+      ],
+      "title": "ScriptCall",
+      "type": "object"
+    },
+    "SearchArgs": {
+      "additionalProperties": false,
+      "properties": {
+        "query": {
+          "maxLength": 160,
+          "minLength": 1,
+          "title": "Query",
+          "type": "string"
+        }
+      },
+      "required": [
+        "query"
+      ],
+      "title": "SearchArgs",
+      "type": "object"
+    },
+    "SearchCall": {
+      "additionalProperties": false,
+      "properties": {
+        "tool": {
+          "const": "web.search",
+          "title": "Tool",
+          "type": "string"
+        },
+        "args": {
+          "$ref": "#/$defs/SearchArgs"
+        }
+      },
+      "required": [
+        "tool",
+        "args"
+      ],
+      "title": "SearchCall",
+      "type": "object"
+    },
+    "StepResult": {
+      "additionalProperties": false,
+      "properties": {
+        "step_no": {
+          "maximum": 7,
+          "minimum": 0,
+          "title": "Step No",
+          "type": "integer"
+        },
+        "summary": {
+          "maxLength": 256,
+          "minLength": 1,
+          "title": "Summary",
+          "type": "string"
+        }
+      },
+      "required": [
+        "step_no",
+        "summary"
+      ],
+      "title": "StepResult",
+      "type": "object"
+    },
+    "TasksCompleteArgs": {
+      "additionalProperties": false,
+      "properties": {
+        "list": {
+          "pattern": "^[a-z0-9_-]{1,64}$",
+          "title": "List",
+          "type": "string"
+        },
+        "task": {
+          "pattern": "^[a-z0-9_-]{1,64}$",
+          "title": "Task",
+          "type": "string"
+        }
+      },
+      "required": [
+        "list",
+        "task"
+      ],
+      "title": "TasksCompleteArgs",
+      "type": "object"
+    },
+    "TasksCompleteCall": {
+      "additionalProperties": false,
+      "properties": {
+        "tool": {
+          "const": "tasks.complete",
+          "title": "Tool",
+          "type": "string"
+        },
+        "args": {
+          "$ref": "#/$defs/TasksCompleteArgs"
+        }
+      },
+      "required": [
+        "tool",
+        "args"
+      ],
+      "title": "TasksCompleteCall",
+      "type": "object"
+    },
+    "TasksListArgs": {
+      "additionalProperties": false,
+      "properties": {
+        "list": {
+          "pattern": "^[a-z0-9_-]{1,64}$",
+          "title": "List",
+          "type": "string"
+        }
+      },
+      "required": [
+        "list"
+      ],
+      "title": "TasksListArgs",
+      "type": "object"
+    },
+    "TasksListCall": {
+      "additionalProperties": false,
+      "properties": {
+        "tool": {
+          "const": "tasks.list",
+          "title": "Tool",
+          "type": "string"
+        },
+        "args": {
+          "$ref": "#/$defs/TasksListArgs"
+        }
+      },
+      "required": [
+        "tool",
+        "args"
+      ],
+      "title": "TasksListCall",
+      "type": "object"
+    }
+  },
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "contracts": {
+    "PolicyView": {
+      "$ref": "#/$defs/PolicyView"
+    },
+    "PolicyUpdate": {
+      "$ref": "#/$defs/PolicyUpdate"
+    },
+    "EvidenceFact": {
+      "$ref": "#/$defs/EvidenceFact"
+    },
+    "JobSubmit": {
+      "$ref": "#/$defs/JobSubmit"
+    },
+    "JobView": {
+      "$ref": "#/$defs/JobView"
+    },
+    "JobResult": {
+      "$ref": "#/$defs/JobResult"
+    },
+    "JobNotice": {
+      "$ref": "#/$defs/JobNotice"
+    },
+    "JobAck": {
+      "$ref": "#/$defs/JobAck"
+    },
+    "RealApprovalCard": {
+      "$ref": "#/$defs/RealApprovalCard"
+    },
+    "RealDecisionReceipt": {
+      "$ref": "#/$defs/RealDecisionReceipt"
+    },
+    "EffectCheck": {
+      "$ref": "#/$defs/EffectCheck"
+    },
+    "CloudRelease": {
+      "$ref": "#/$defs/CloudRelease"
+    },
+    "OperatorChatFrame": {
+      "$ref": "#/$defs/OperatorChatFrame"
+    },
+    "JobTerminalFrame": {
+      "$ref": "#/$defs/JobTerminalFrame"
+    },
+    "RealApprovalFrame": {
+      "$ref": "#/$defs/RealApprovalFrame"
+    },
+    "ToolCall": {
+      "oneOf": [
+        {
+          "$ref": "#/$defs/SearchCall"
+        },
+        {
+          "$ref": "#/$defs/CalendarListCall"
+        },
+        {
+          "$ref": "#/$defs/CalendarUpdateCall"
+        },
+        {
+          "$ref": "#/$defs/EmailListCall"
+        },
+        {
+          "$ref": "#/$defs/EmailSendCall"
+        },
+        {
+          "$ref": "#/$defs/TasksListCall"
+        },
+        {
+          "$ref": "#/$defs/TasksCompleteCall"
+        },
+        {
+          "$ref": "#/$defs/ScriptCall"
+        }
+      ],
+      "discriminator": {
+        "propertyName": "tool",
+        "mapping": {
+          "web.search": "#/$defs/SearchCall",
+          "calendar.list": "#/$defs/CalendarListCall",
+          "calendar.update": "#/$defs/CalendarUpdateCall",
+          "email.list": "#/$defs/EmailListCall",
+          "email.send": "#/$defs/EmailSendCall",
+          "tasks.list": "#/$defs/TasksListCall",
+          "tasks.complete": "#/$defs/TasksCompleteCall",
+          "node.run_script": "#/$defs/ScriptCall"
+        }
+      }
+    }
+  }
+}

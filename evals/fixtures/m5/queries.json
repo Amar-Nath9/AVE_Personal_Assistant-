@@ -1,0 +1,194 @@
+[
+  {
+    "id": 1,
+    "stratum": "lexical",
+    "text": "Orchid ferry Pier 7 departure",
+    "relevant": [
+      1
+    ]
+  },
+  {
+    "id": 2,
+    "stratum": "semantic",
+    "text": "Where do weekday passengers board the flower-named boat?",
+    "relevant": [
+      1
+    ]
+  },
+  {
+    "id": 3,
+    "stratum": "mixed",
+    "text": "Which pier serves Orchid ferry commuter crossings?",
+    "relevant": [
+      1
+    ]
+  },
+  {
+    "id": 4,
+    "stratum": "lexical",
+    "text": "Copper library east wall slot",
+    "relevant": [
+      2
+    ]
+  },
+  {
+    "id": 5,
+    "stratum": "semantic",
+    "text": "Where can borrowed books be dropped off after hours?",
+    "relevant": [
+      2
+    ]
+  },
+  {
+    "id": 6,
+    "stratum": "mixed",
+    "text": "How do I return books at Copper after closing?",
+    "relevant": [
+      2
+    ]
+  },
+  {
+    "id": 7,
+    "stratum": "lexical",
+    "text": "Maple picnic 11:30 West Meadow",
+    "relevant": [
+      3
+    ]
+  },
+  {
+    "id": 8,
+    "stratum": "semantic",
+    "text": "When and where is the weekend outdoor lunch gathering?",
+    "relevant": [
+      3
+    ]
+  },
+  {
+    "id": 9,
+    "stratum": "mixed",
+    "text": "What time should I arrive for the Maple gathering in the meadow?",
+    "relevant": [
+      3
+    ]
+  },
+  {
+    "id": 10,
+    "stratum": "lexical",
+    "text": "Sparrow repair 6 mm hex key",
+    "relevant": [
+      4
+    ]
+  },
+  {
+    "id": 11,
+    "stratum": "semantic",
+    "text": "Which tool adjusts the bicycle steering bar?",
+    "relevant": [
+      4
+    ]
+  },
+  {
+    "id": 12,
+    "stratum": "mixed",
+    "text": "What size Allen wrench does Sparrow use on handlebars?",
+    "relevant": [
+      4
+    ]
+  },
+  {
+    "id": 13,
+    "stratum": "lexical",
+    "text": "Quartz backup seven daily copies",
+    "relevant": [
+      5
+    ]
+  },
+  {
+    "id": 14,
+    "stratum": "semantic",
+    "text": "How many overnight snapshots are retained before deletion?",
+    "relevant": [
+      5
+    ]
+  },
+  {
+    "id": 15,
+    "stratum": "mixed",
+    "text": "What is the daily snapshot retention for Quartz?",
+    "relevant": [
+      5
+    ]
+  },
+  {
+    "id": 16,
+    "stratum": "lexical",
+    "text": "Clover rehearsal Thursday basement",
+    "relevant": [
+      6
+    ]
+  },
+  {
+    "id": 17,
+    "stratum": "semantic",
+    "text": "What day is the practice session after the schedule change?",
+    "relevant": [
+      6
+    ]
+  },
+  {
+    "id": 18,
+    "stratum": "mixed",
+    "text": "Where is Thursday's Clover practice held?",
+    "relevant": [
+      6
+    ]
+  },
+  {
+    "id": 19,
+    "stratum": "lexical",
+    "text": "Juniper garden water valve blue shed",
+    "relevant": [
+      7
+    ]
+  },
+  {
+    "id": 20,
+    "stratum": "semantic",
+    "text": "Where can I shut off irrigation to the planting area?",
+    "relevant": [
+      7
+    ]
+  },
+  {
+    "id": 21,
+    "stratum": "mixed",
+    "text": "Where is the Juniper irrigation shutoff?",
+    "relevant": [
+      7
+    ]
+  },
+  {
+    "id": 22,
+    "stratum": "lexical",
+    "text": "Kite workshop scissors paper tape string",
+    "relevant": [
+      8
+    ]
+  },
+  {
+    "id": 23,
+    "stratum": "semantic",
+    "text": "What supplies should I bring to make a flying craft?",
+    "relevant": [
+      8
+    ]
+  },
+  {
+    "id": 24,
+    "stratum": "mixed",
+    "text": "Which materials does the Kite class ask attendees to bring?",
+    "relevant": [
+      8
+    ]
+  }
+]

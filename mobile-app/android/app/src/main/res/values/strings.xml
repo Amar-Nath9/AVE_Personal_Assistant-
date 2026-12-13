@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="operator_accessibility_description">Operate one explicitly configured app control after an AVE approval.</string>
+</resources>

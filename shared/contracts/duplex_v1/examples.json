@@ -1,0 +1,158 @@
+{
+  "valid": {
+    "VoiceOpen": [
+      {
+        "v": 1,
+        "request_id": "acbd1234-1234-4234-8234-123456789abc"
+      }
+    ],
+    "VoiceGrant": [
+      {
+        "v": 1,
+        "session_id": "acbd1234-1234-4234-8234-123456789abc",
+        "room": "ave-v-acbd1234-1234-4234-8234-123456789abc",
+        "wss_url": "wss://voice.tail1234.ts.net",
+        "token": "fixture",
+        "join_expires_at": "2026-12-10T00:00:30Z",
+        "session_expires_at": "2026-12-10T00:05:00Z"
+      }
+    ],
+    "VoiceRelease": [
+      {
+        "turn": "5d883c88-1bf6-4ef4-8211-4dcdaf92846a",
+        "digest": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "provider": "openai",
+        "origin": "https://example.com"
+      }
+    ],
+    "VoiceFrame": [
+      {
+        "v": 1,
+        "session_id": "acbd1234-1234-4234-8234-123456789abc",
+        "seq": 1,
+        "turn": null,
+        "epoch": 0,
+        "type": "ready",
+        "payload": {}
+      },
+      {
+        "v": 1,
+        "session_id": "acbd1234-1234-4234-8234-123456789abc",
+        "seq": 1,
+        "turn": "5d883c88-1bf6-4ef4-8211-4dcdaf92846a",
+        "epoch": 1,
+        "type": "listening",
+        "payload": {}
+      },
+      {
+        "v": 1,
+        "session_id": "acbd1234-1234-4234-8234-123456789abc",
+        "seq": 1,
+        "turn": "5d883c88-1bf6-4ef4-8211-4dcdaf92846a",
+        "epoch": 1,
+        "type": "interrupt",
+        "payload": {}
+      },
+      {
+        "v": 1,
+        "session_id": "acbd1234-1234-4234-8234-123456789abc",
+        "seq": 1,
+        "turn": "5d883c88-1bf6-4ef4-8211-4dcdaf92846a",
+        "epoch": 1,
+        "type": "played",
+        "payload": {
+          "track_sid": "TR_fixture"
+        }
+      },
+      {
+        "v": 1,
+        "session_id": "acbd1234-1234-4234-8234-123456789abc",
+        "seq": 1,
+        "turn": "5d883c88-1bf6-4ef4-8211-4dcdaf92846a",
+        "epoch": 1,
+        "type": "timing",
+        "payload": {
+          "kind": "first_audio",
+          "ms": 123
+        }
+      },
+      {
+        "v": 1,
+        "session_id": "acbd1234-1234-4234-8234-123456789abc",
+        "seq": 1,
+        "turn": "5d883c88-1bf6-4ef4-8211-4dcdaf92846a",
+        "epoch": 1,
+        "type": "transcript",
+        "payload": {
+          "text": "When is the picnic?"
+        }
+      },
+      {
+        "v": 1,
+        "session_id": "acbd1234-1234-4234-8234-123456789abc",
+        "seq": 1,
+        "turn": "5d883c88-1bf6-4ef4-8211-4dcdaf92846a",
+        "epoch": 1,
+        "type": "answer",
+        "payload": {
+          "track_sid": "TR_fixture"
+        }
+      },
+      {
+        "v": 1,
+        "session_id": "acbd1234-1234-4234-8234-123456789abc",
+        "seq": 1,
+        "turn": "5d883c88-1bf6-4ef4-8211-4dcdaf92846a",
+        "epoch": 1,
+        "type": "end",
+        "payload": {
+          "reason": "interrupted"
+        }
+      },
+      {
+        "v": 1,
+        "session_id": "acbd1234-1234-4234-8234-123456789abc",
+        "seq": 1,
+        "turn": "5d883c88-1bf6-4ef4-8211-4dcdaf92846a",
+        "epoch": 1,
+        "type": "release_offer",
+        "payload": {
+          "passages": [
+            "alpha",
+            "beta"
+          ],
+          "digest": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "provider": "openai",
+          "origin": "https://example.com"
+        }
+      },
+      {
+        "v": 1,
+        "session_id": "acbd1234-1234-4234-8234-123456789abc",
+        "seq": 1,
+        "turn": "5d883c88-1bf6-4ef4-8211-4dcdaf92846a",
+        "epoch": 1,
+        "type": "job_draft_ready",
+        "payload": {}
+      }
+    ]
+  },
+  "invalid": [
+    {
+      "model": "VoiceOpen",
+      "json": "{\"v\":1,\"v\":1,\"request_id\":\"acbd1234-1234-4234-8234-123456789abc\"}"
+    },
+    {
+      "model": "VoiceOpen",
+      "json": "{\"v\":true,\"request_id\":\"acbd1234-1234-4234-8234-123456789abc\"}"
+    },
+    {
+      "model": "VoiceFrame",
+      "json": "{\"v\":1,\"session_id\":\"acbd1234-1234-4234-8234-123456789abc\",\"seq\":1,\"turn\":\"5d883c88-1bf6-4ef4-8211-4dcdaf92846a\",\"epoch\":1,\"type\":\"interrupt\",\"payload\":{\"injected\":true}}"
+    },
+    {
+      "model": "VoiceFrame",
+      "json": "{\"v\":1,\"session_id\":\"acbd1234-1234-4234-8234-123456789abc\",\"seq\":1,\"turn\":null,\"epoch\":1,\"type\":\"listening\",\"payload\":{}}"
+    }
+  ]
+}
