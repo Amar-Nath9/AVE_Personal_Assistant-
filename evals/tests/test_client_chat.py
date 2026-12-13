@@ -117,3 +117,56 @@ async def test_qdrant_chat_and_midstream_change(client_env, client, change):
         if await qdrant.collection_exists(collection):
             await qdrant.delete_collection(collection)
         await qdrant.close()
+
+
+
+async def test_warm_local_model_sends_no_chat_content(monkeypatch):
+    import json
+    from types import SimpleNamespace
+
+    import httpx
+
+    from ave_hub import chat_service
+
+    observed = []
+
+    def handle(request):
+        observed.append((str(request.url), json.loads(request.content)))
+        return httpx.Response(200, json={"done": True})
+
+    real_client = httpx.AsyncClient
+    transport = httpx.MockTransport(handle)
+    monkeypatch.setattr(chat_service.httpx, "AsyncClient",
+                        lambda **kwargs: real_client(transport=transport, **kwargs))
+    await chat_service.warm_local_model(SimpleNamespace(ollama_url="http://ollama:11434",
+                                                       chat_model="qwen3:1.7b"))
+    assert observed == [("http://ollama:11434/api/chat",
+                         {"model": "qwen3:1.7b", "messages": [], "stream": False})]
+
+
+async def test_ollama_first_token_arrives_before_response_ends(monkeypatch):
+    import asyncio
+    from contextlib import aclosing
+    from types import SimpleNamespace
+
+    import httpx
+
+    from ave_hub import chat_service
+
+    resume = asyncio.Event()
+
+    class Content(httpx.AsyncByteStream):
+        async def __aiter__(self):
+            yield b'{"message":{"content":"early"},"done":false}\n'
+            await resume.wait()
+            yield b'{"done":true}\n'
+
+    real_client = httpx.AsyncClient
+    transport = httpx.MockTransport(lambda _: httpx.Response(200, stream=Content()))
+    monkeypatch.setattr(chat_service.httpx, "AsyncClient",
+                        lambda **kwargs: real_client(transport=transport, **kwargs))
+    settings = SimpleNamespace(ollama_url="http://ollama:11434", chat_model="qwen3:1.7b")
+    async with aclosing(chat_service.ollama_tokens(settings, "question", [])) as tokens:
+        assert await asyncio.wait_for(anext(tokens), 0.5) == "early"
+        resume.set()
+        assert [token async for token in tokens] == []

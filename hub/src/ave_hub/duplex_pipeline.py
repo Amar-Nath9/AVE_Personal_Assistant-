@@ -2,12 +2,18 @@
 import asyncio
 import re
 from collections import deque
-from struct import iter_unpack
+from struct import iter_unpack, pack
 from time import monotonic
 
 from . import policy
 from .auth import Rejected
 from .operator_policy import check_surface
+
+
+def live_reply_pcm(pcm):
+    """Attenuate live replies before the handset can feed them back into its mic."""
+    samples = (round(sample * 0.42) for sample, in iter_unpack("<h", pcm))
+    return pack(f"<{len(pcm) // 2}h", *samples)
 
 
 class ReplyEnergy:
@@ -17,24 +23,69 @@ class ReplyEnergy:
         self.clock = clock
         self.peak = 0
         self.expires = 0
+        self.reference = deque(maxlen=1100)
+        self.noise_power = 0.0
 
     @staticmethod
     def power(pcm):
         return sum(sample * sample for sample, in iter_unpack("<h", pcm)) * 2 / len(pcm)
 
+    @staticmethod
+    def reduce(pcm, stride):
+        values = [sample for sample, in iter_unpack("<h", pcm)]
+        return [sum(values[i:i + stride]) / stride for i in range(0, len(values) - stride + 1, stride)]
+
     def observe(self, pcm):
         now = self.clock()
+        if now >= self.expires:
+            self.reference.clear()
+        self.reference.extend(self.reduce(pcm, 12))
         power = self.power(pcm)
         if now >= self.expires or power >= self.peak:
             self.peak = power
             self.expires = now + 0.55
 
+    @property
+    def active(self):
+        return self.clock() < self.expires
+
+    def observe_noise(self, pcm):
+        if not self.active:
+            room_power = min(self.power(pcm), 2200 ** 2)
+            self.noise_power += 0.04 * (room_power - self.noise_power)
+
     def permits(self, pcm):
-        echo_floor = self.peak * 0.81 if self.clock() < self.expires else 0
-        return self.power(pcm) >= max(900 ** 2, echo_floor)
+        active = self.active
+        minimum = 1800 ** 2 if active else 1100 ** 2
+        echo_floor = self.peak * 0.81 if active else 0
+        if self.power(pcm) < max(minimum, echo_floor, self.noise_power * 3):
+            return False
+        return not active or not self.matches_reply(pcm)
+
+    def matches_reply(self, pcm):
+        mic = self.reduce(pcm, 8)
+        if not mic or len(self.reference) < len(mic):
+            return False
+        mean = sum(mic) / len(mic)
+        centered = [sample - mean for sample in mic]
+        mic_power = sum(sample * sample for sample in centered)
+        if not mic_power:
+            return False
+        reply = tuple(self.reference)
+        width = len(centered)
+        for offset in range(0, len(reply) - width + 1, 2):
+            window = reply[offset:offset + width]
+            power = sum(sample * sample for sample in window) - sum(window) ** 2 / width
+            if power <= 0:
+                continue
+            overlap = sum(a * b for a, b in zip(centered, window))
+            if overlap ** 2 >= 0.55 * power * mic_power:
+                return True
+        return False
 
     def clear(self):
         self.peak = self.expires = 0
+        self.reference.clear()
 
 
 class SpeechDetector:

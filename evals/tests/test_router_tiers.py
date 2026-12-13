@@ -82,3 +82,22 @@ async def test_cloud_serialization_contains_only_masked_fields(monkeypatch, tmp_
     assert len(requests) == 1
     assert b"[PERSON_1]" in requests[0].content and b"fixture-key" not in requests[0].content
     assert set(json.loads(requests[0].content)) <= {"model", "system", "messages", "stream", "max_tokens"}
+
+
+
+async def test_device_status_places_online_devices_first(env):
+    from time import time
+    from uuid import uuid4
+
+    from starlette.datastructures import Headers
+
+    from ave_hub.auth import authenticate
+    from ave_hub.router import tier_zero
+    from conftest import LOGIN, headers
+
+    app, db, *_ = env
+    await db.execute("INSERT INTO devices(device_id,login,name,os,scopes,status) VALUES($1,$2,'Zulu','windows',ARRAY['node:heartbeat'],'online')",
+                     uuid4(), LOGIN)
+    identity = authenticate(Headers(headers(env)), app.state.settings, int(time()))
+    reply = await tier_zero(app.state, identity, {"devices:read"}, "devices")
+    assert reply.splitlines() == ["Zulu: ONLINE", "Laptop: OFFLINE"]

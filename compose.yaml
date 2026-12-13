@@ -18,6 +18,8 @@ services:
     networks: [hub-net]
   ollama:
     image: ollama/ollama@sha256:8079c3b9ed3c128e1eb2f5f59157f5ad895b7050eb8a9fcd4c06f496b282c3fd
+    environment:
+      OLLAMA_KEEP_ALIVE: "${OLLAMA_KEEP_ALIVE:-30m}"
     volumes: [ollama_data:/root/.ollama]
     networks: [hub-net]
   hub-api:

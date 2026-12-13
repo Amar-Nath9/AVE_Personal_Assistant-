@@ -117,7 +117,17 @@ class DuplexController extends ChangeNotifier {
       _epoch = 0;
       _turn = null;
       _muted = false;
-      final room = Room();
+      _firstAudio = null;
+      final room = Room(
+        roomOptions: const RoomOptions(
+          defaultAudioCaptureOptions: AudioCaptureOptions(
+            echoCancellation: true,
+            noiseSuppression: true,
+            autoGainControl: true,
+            highPassFilter: true,
+          ),
+        ),
+      );
       _room = room;
       _listener = room.createListener()
         ..on<DataReceivedEvent>(_data)
@@ -444,6 +454,7 @@ class DuplexController extends ChangeNotifier {
     _removeTap?.call();
     _removeTap = null;
     _vad = null;
+    _firstAudio = null;
     final credentials = _credentials;
     final id = _id;
     final room = _room;

@@ -16,12 +16,16 @@ from opentelemetry import context
 from ave_shared.client import uuid4_value
 from ave_shared.duplex import VoiceFrame, parse_wire
 from .duplex_pipe import Pipe, SOCKET
-from .duplex_pipeline import ReplyEnergy, SpeechDetector, TurnFence
+from .duplex_pipeline import ReplyEnergy, SpeechDetector, TurnFence, live_reply_pcm
 from .telemetry import configure, instrument
-from .voice_service import verify_assets, worker as infer
+from .warm_speech import WarmSpeech
 
 TOPIC = "ave.duplex.v1"
 INTERNAL_WSS = "ws://voice-sfu:7880"
+
+
+async def infer(settings, operation, payload):
+    return await settings.speech[operation].infer(payload)
 
 
 def wav_for(pcm):
@@ -52,6 +56,7 @@ class Call:
         self.fence = TurnFence()
         self.detector = SpeechDetector()
         self.reply_energy = ReplyEnergy()
+        self.speech_frames = 0
         self.turn = None
         self.capture = None
         self.answer = None
@@ -123,8 +128,12 @@ class Call:
         if turn is None or frame.epoch != turn.epoch or str(frame.turn) != turn.id:
             return
         if frame.type == "interrupt":
-            self.reply_energy.clear()
-            await self.interrupt(turn, notify=True)
+            async with self.cutoff:
+                if self.turn is turn and not turn.terminal:
+                    self.reply_energy.clear()
+                    await self._interrupt(turn, True, "interrupted")
+                    if self.detector.capture is not None:
+                        await self.begin_turn()
         elif frame.type == "played" and turn.played and frame.payload.track_sid == turn.sid:
             turn.played.set()
         elif frame.type == "timing":
@@ -180,7 +189,7 @@ class Call:
 
         vad = SileroVADAnalyzer(
             sample_rate=16000,
-            params=VADParams(start_secs=0.1, stop_secs=0.5, confidence=0.6, min_volume=0.1),
+            params=VADParams(start_secs=0.1, stop_secs=0.5, confidence=0.72, min_volume=0.1),
         )
         vad.set_sample_rate(16000)
 
@@ -194,6 +203,8 @@ class Call:
                 if isinstance(frame, CaptureFrame):
                     try:
                         state = await vad.analyze_audio(frame.audio)
+                        if state == VADState.QUIET:
+                            self.reply_energy.observe_noise(frame.audio)
                         await self.process_pcm(
                             frame.audio, speech=state in (VADState.SPEAKING, VADState.STOPPING)
                         )
@@ -228,22 +239,32 @@ class Call:
             await asyncio.gather(runner_task, return_exceptions=True)
 
     async def process_pcm(self, audio, *, speech):
-        if speech and self.detector.capture is None:
-            speech = self.reply_energy.permits(audio)
+        if self.detector.capture is None:
+            speech = speech and self.reply_energy.permits(audio)
+            self.speech_frames = self.speech_frames + 1 if speech else 0
+            speech = self.speech_frames >= 3
         onset, pcm = self.detector.feed(audio, speech=speech)
         if onset:
-            if self.turn and not self.turn.terminal:
-                # Give a captured utterance time to reach playback. Once it is
-                # playing, newly detected speech can retire the reply immediately.
-                if self.turn.started and not self.turn.first:
+            self.speech_frames = 0
+            previous = self.turn
+            async with self.cutoff:
+                if self.turn is not previous:
                     return
-                await self.interrupt(self.turn, notify=True)
-            self.turn = Turn(str(uuid4()), self.fence.advance())
-            await self.send("listening", self.turn)
+                if previous and not previous.terminal:
+                    # During audible output, retain candidate PCM for the phone's
+                    # local confirmation. Allow independent VAD in quiet gaps.
+                    if (previous.started and not previous.first) or self.reply_energy.active:
+                        return
+                    await self._interrupt(previous, True, "interrupted")
+                await self.begin_turn()
         if pcm is not None and self.turn and not self.turn.terminal and not self.turn.started:
             turn = self.turn
             turn.started = monotonic()
             self.answer = asyncio.create_task(self.reply(turn, pcm))
+
+    async def begin_turn(self):
+        self.turn = Turn(str(uuid4()), self.fence.advance())
+        await self.send("listening", self.turn)
 
     async def reply(self, turn, pcm):
         try:
@@ -289,13 +310,14 @@ class Call:
                     if (wav.getframerate(), wav.getnchannels(), wav.getsampwidth()) != (24000, 1, 2):
                         raise ValueError("Unexpected TTS audio format")
                     while pcm := wav.readframes(480):
-                        if not turn.first and any(pcm):
-                            turn.first = True
-                            instrument.voice("first_audio", monotonic() - turn.started)
                         if len(pcm) < 960:
                             pcm = pcm.ljust(960, b"\0")
                         self.reply_energy.observe(pcm)
-                        await source.capture_frame(self.rtc.AudioFrame(pcm, 24000, 1, 480))
+                        playback = live_reply_pcm(pcm)
+                        if not turn.first and any(playback):
+                            turn.first = True
+                            instrument.voice("first_audio", monotonic() - turn.started)
+                        await source.capture_frame(self.rtc.AudioFrame(playback, 24000, 1, 480))
                 next_item = await self.output.get()
                 if next_item is None:
                     break
@@ -379,9 +401,8 @@ async def serve():
     from livekit import rtc
 
     configure("ave-voice", os.getenv("AVE_OTLP_ENDPOINT", ""))
-    settings = SimpleNamespace(speech_dir=Path(os.environ.get("AVE_SPEECH_DIR", "/models/speech")))
-    for operation in ("stt", "tts"):
-        await asyncio.to_thread(verify_assets, settings.speech_dir, operation)
+    root = Path(os.environ.get("AVE_SPEECH_DIR", "/models/speech"))
+    settings = SimpleNamespace(speech={operation: WarmSpeech(root, operation) for operation in ("stt", "tts")})
     slot = asyncio.Lock()
 
     async def handle(reader, writer):
@@ -416,9 +437,12 @@ async def serve():
     os.umask(0o077)
     if SOCKET.exists() and SOCKET.is_socket():
         SOCKET.unlink()
-    server = await asyncio.start_unix_server(handle, path=SOCKET, limit=16384)
-    async with server:
-        await server.serve_forever()
+    async with AsyncExitStack() as stack:
+        for model in settings.speech.values():
+            await stack.enter_async_context(model)
+        server = await asyncio.start_unix_server(handle, path=SOCKET, limit=16384)
+        async with server:
+            await server.serve_forever()
 
 
 if __name__ == "__main__":

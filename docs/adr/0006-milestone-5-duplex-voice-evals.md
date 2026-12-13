@@ -26,6 +26,12 @@ The phone detects speech locally and mutes the current reply immediately. The wo
 
 Keep call state and raw speech in memory. A disconnect ends the call and a retry establishes a fresh room. This trades seamless media resumption for a clear recording boundary. Completed jobs and approval receipts remain durable in PostgreSQL. Room-token expiry covers admission only, so the Hub also watches device authorization and actively closes rooms. [LiveKit token semantics](https://docs.livekit.io/frontends/reference/tokens-grants/)
 
+## Live audio refinement
+
+The duplex worker loads Whisper and Kokoro into separate local child processes before opening its private socket. Bounded binary requests carry only an utterance or a reply segment. Cancellation kills and joins the affected child before another turn can use it. A later request rewarms that model.
+
+During active reply audio and its echo tail, an authenticated phone VAD interruption authorizes cutting playback. The worker retains candidate PCM and can independently interrupt in quiet playback gaps. The stronger local onset threshold and a quiet-frame background estimate suppress fan noise. A reflected reply cannot grant tool or approval authority.
+
 ## Alternatives and consequences
 
 | Alternative | Decision consequence |

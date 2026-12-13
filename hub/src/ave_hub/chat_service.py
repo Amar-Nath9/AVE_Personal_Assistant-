@@ -1,6 +1,7 @@
 """Retrieve owner-visible evidence and stream responses from local Ollama."""
 import asyncio
 import json
+import logging
 
 import httpx
 
@@ -35,6 +36,17 @@ async def check_evidence(store, identity, scopes, citations):
         raise Rejected(409, "interrupted") from None
 
 
+async def warm_local_model(settings):
+    try:
+        async with httpx.AsyncClient(timeout=30, trust_env=False, follow_redirects=False) as client:
+            response = await client.post(settings.ollama_url + "/api/chat", json={
+                "model": settings.chat_model, "messages": [], "stream": False,
+            })
+            response.raise_for_status()
+    except httpx.HTTPError:
+        logging.getLogger(__name__).warning("Ollama model warm-up was unavailable.")
+
+
 async def ollama_tokens(settings, query, evidence):
     if not settings.chat_model:
         raise Rejected(503, "unavailable")
@@ -51,7 +63,7 @@ async def ollama_tokens(settings, query, evidence):
         }) as response:
             response.raise_for_status()
             buffer = bytearray()
-            async for block in response.aiter_bytes(chunk_size=4096):
+            async for block in response.aiter_bytes():
                 buffer.extend(block)
                 while (newline := buffer.find(b"\n")) >= 0:
                     record = json.loads(buffer[:newline])

@@ -57,7 +57,8 @@ async def tier_zero(state, identity, scopes, command):
         if command == "devices":
             await state.store.check_client(identity, {"devices:read"}, conn)
             rows = await conn.fetch("""
-                SELECT name,status FROM devices WHERE login=$1 AND NOT revoked ORDER BY name,device_id LIMIT 40
+                SELECT name,status FROM devices WHERE login=$1 AND NOT revoked
+                ORDER BY (status='online') DESC, (status='sleeping') DESC, name, device_id LIMIT 40
             """, owner)
             return "\n".join(f"{row['name']}: {row['status'].upper()}" for row in rows) or "No enrolled devices."
         if command == "approvals":

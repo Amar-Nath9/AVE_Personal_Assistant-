@@ -12,7 +12,7 @@ from qdrant_client import AsyncQdrantClient
 from ave_shared.embedding import Encoder
 from .client_routes import router as client_router
 from .approval_store import sweep as sweep_approvals
-from .chat_service import ollama_tokens
+from .chat_service import ollama_tokens, warm_local_model
 from .voice_service import worker as speech_worker
 from .knowledge_routes import router as knowledge_router
 from .projection import Projection
@@ -80,6 +80,8 @@ def create_app(settings=None, *, pool=None, clock=time.time, vector_client=None,
         setup(app, db_pool)
         room_task = asyncio.create_task(watch_rooms(app)) if settings.duplex_enabled else None
         task = asyncio.create_task(app.state.sweeper.run())
+        model_warmup = (asyncio.create_task(warm_local_model(settings))
+                        if settings.chat_model and chat_tokens is ollama_tokens else None)
         url = os.getenv("AVE_QDRANT_URL")
         client = vector_client or (AsyncQdrantClient(url=url, timeout=5, check_compatibility=False,
                                                     trust_env=False) if url else None)
@@ -95,6 +97,9 @@ def create_app(settings=None, *, pool=None, clock=time.time, vector_client=None,
                     await stack.enter_async_context(endpoint.app.router.lifespan_context(endpoint.app))
                 yield
         finally:
+            if model_warmup is not None:
+                model_warmup.cancel()
+                await asyncio.gather(model_warmup, return_exceptions=True)
             if room_task is not None:
                 room_task.cancel()
                 await asyncio.gather(room_task, return_exceptions=True)

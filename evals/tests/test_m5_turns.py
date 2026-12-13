@@ -85,20 +85,22 @@ async def test_speech_before_first_audio_does_not_starve_pending_reply():
     original = Turn("original", call.fence.advance(), started=1)
     call.turn = original
     call.send = AsyncMock()
-    call.interrupt = AsyncMock()
+    call._interrupt = AsyncMock()
     call.reply = AsyncMock()
     frame = b"\xff\x3f" * 320
 
-    await call.process_pcm(frame, speech=True)
+    for _ in range(3):
+        await call.process_pcm(frame, speech=True)
     await call.process_pcm(frame, speech=False)
     assert call.turn is original
-    call.interrupt.assert_not_awaited()
+    call._interrupt.assert_not_awaited()
     call.reply.assert_not_awaited()
 
     original.first = True
-    await call.process_pcm(frame, speech=True)
+    for _ in range(3):
+        await call.process_pcm(frame, speech=True)
     await call.process_pcm(frame, speech=False)
-    call.interrupt.assert_awaited_once_with(original, notify=True)
+    call._interrupt.assert_awaited_once_with(original, True, "interrupted")
     assert call.turn is not original
     await call.answer
     call.reply.assert_awaited_once()
@@ -142,7 +144,7 @@ def test_reply_reference_rejects_echo_and_expires():
     energy.observe(pack("<h", 4000) * 480)
     echo = pack("<h", 3000) * 320
     user = pack("<h", 5500) * 320
-    room_noise = pack("<h", 800) * 320
+    room_noise = pack("<h", 1000) * 320
 
     assert not energy.permits(echo)
     assert energy.permits(user)
@@ -154,6 +156,9 @@ def test_reply_reference_rejects_echo_and_expires():
     tick = 0.91
     assert energy.permits(echo)
     assert not energy.permits(room_noise)
+    energy.observe(pack("<h", 1400) * 480)
+    assert not energy.permits(pack("<h", 1500) * 320)
+    assert energy.permits(pack("<h", 3000) * 320)
 
 
 
@@ -173,3 +178,77 @@ async def test_empty_transcription_returns_to_listening_without_a_hub_query(monk
     pipe.send.assert_not_awaited()
     call.send.assert_awaited_once_with("end", turn, reason="complete")
     assert turn.terminal
+
+
+
+def test_worker_rejects_a_louder_delayed_copy_of_the_reply():
+    from struct import pack
+
+    from ave_hub.duplex_pipeline import ReplyEnergy
+
+    samples = [((i * 19 + i * i) % 37 - 18) * 180 for i in range(40)]
+    pcm = lambda values, stride: b"".join(pack("<h", s) * stride for s in values)
+    energy = ReplyEnergy(clock=lambda: 0)
+    energy.observe(pcm(samples, 12))
+    energy.observe(pcm([0] * 40, 12))
+
+    assert not energy.permits(pcm([2 * s for s in samples], 8))
+    assert energy.permits(pcm([4000 if i % 2 else -4000 for i in range(40)], 8))
+
+
+
+def test_live_reply_pcm_is_attenuated_without_altering_the_sample_count():
+    from struct import pack, unpack
+
+    from ave_hub.duplex_pipeline import live_reply_pcm
+
+    pcm = pack("<4h", 0, 20000, -20000, 32767)
+    attenuated = live_reply_pcm(pcm)
+    assert len(attenuated) == len(pcm)
+    assert unpack("<4h", attenuated) == (0, 8400, -8400, 13762)
+
+
+
+async def test_playing_reply_waits_for_phone_confirmation_and_keeps_barge_in_pcm():
+    import json
+    from struct import pack
+    from unittest.mock import AsyncMock
+    from uuid import uuid4
+
+    from ave_hub.duplex_worker import Call, TOPIC, Turn
+
+    sid = str(uuid4())
+    pipe = SimpleNamespace(send=AsyncMock())
+    call = Call(None, None, pipe, sid, None)
+    old = Turn(str(uuid4()), call.fence.advance(), started=1, first=True, submitted=True)
+    call.turn = old
+    call.send = AsyncMock()
+    call.reply = AsyncMock()
+    call.reply_energy.observe(pack("<h", 1400) * 480)
+    phrase = pack("<h", 5500) * 320
+    for _ in range(3):
+        await call.process_pcm(phrase, speech=True)
+    assert call.turn is old and call.fence.accepts(old.epoch)
+
+    interrupt = {"v": 1, "session_id": sid, "seq": 1, "turn": old.id, "epoch": old.epoch,
+                 "type": "interrupt", "payload": {}}
+    await call.phone_frame(SimpleNamespace(topic=TOPIC, participant=SimpleNamespace(identity=f"c-{sid}"),
+                                           data=json.dumps(interrupt).encode()))
+    assert old.terminal and call.turn is not old
+    await call.process_pcm(bytes(640), speech=False)
+    await call.answer
+    call.reply.assert_awaited_once()
+    assert phrase in call.reply.await_args.args[1]
+
+
+
+def test_steady_background_raises_idle_threshold_without_losing_near_speech():
+    from struct import pack
+
+    from ave_hub.duplex_pipeline import ReplyEnergy
+
+    energy = ReplyEnergy(clock=lambda: 0)
+    for _ in range(60):
+        energy.observe_noise(pack("<h", 1200) * 320)
+    assert not energy.permits(pack("<h", 1500) * 320)
+    assert energy.permits(pack("<h", 3200) * 320)
