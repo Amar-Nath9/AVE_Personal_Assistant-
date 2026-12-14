@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 
 import '../data/node_bridge.dart';
+import '../data/pairing_repository.dart';
 import 'clipboard_settings.dart';
 import 'tree_browser.dart';
 import '../models/operator_v2.dart';
@@ -63,7 +64,18 @@ class _NodeSettingsState extends State<NodeSettings>
     });
     try {
       if (method == 'configure') {
-        await widget.bridge.configure(_origin.text.trim(), _token.text.trim());
+        if (_token.text.trim().startsWith('{')) {
+          await const PairingRepository().pair(
+            _origin.text.trim(),
+            _token.text.trim(),
+            role: 'node',
+          );
+        } else {
+          await widget.bridge.configure(
+            _origin.text.trim(),
+            _token.text.trim(),
+          );
+        }
         _token.clear();
       }
       _update(
@@ -113,7 +125,7 @@ class _NodeSettingsState extends State<NodeSettings>
             enableSuggestions: false,
             autocorrect: false,
             decoration: const InputDecoration(
-              labelText: 'Separate executor token',
+              labelText: 'Executor pairing invitation or token',
             ),
           ),
           if (_error != null) Text(_error!),

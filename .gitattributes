@@ -1,0 +1,2 @@
+# M5 compares fixture bytes against the checked-in SHA-256 manifest.
+evals/fixtures/m5/*.json text eol=lf

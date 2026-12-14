@@ -40,7 +40,9 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--gateway", required=True)
     parser.add_argument("--device-id", type=UUID, required=True)
-    parser.add_argument("--token-file", type=Path, required=True)
+    credentials = parser.add_mutually_exclusive_group(required=True)
+    credentials.add_argument("--token-file", type=Path)
+    credentials.add_argument("--identity-file", type=Path)
     parser.add_argument("--memory-bytes", type=int, required=True)
     devices = {"Windows": DeviceOS.WINDOWS, "Linux": DeviceOS.LINUX, "Darwin": DeviceOS.MACOS}
     parser.add_argument("--os", choices=list(DeviceOS), default=devices.get(platform.system()))
@@ -54,15 +56,24 @@ def main():
     heartbeat = NodeHeartbeat(device_id=args.device_id, os=DeviceOS(args.os), status=DeviceStatus(args.status),
                               capabilities=NodeCapabilities(cpu_cores=os.cpu_count() or 1,
                                                             memory_bytes=args.memory_bytes, tools=[]))
-    client = NodeClient(args.gateway, args.token_file, heartbeat)
+    broker = None
+    if args.identity_file:
+        from .identity import Broker, read_identity
+        from ave_shared.pairing import private_origin
+
+        broker = Broker(read_identity(args.identity_file))
+        if broker.device != args.device_id or broker.origin != private_origin(args.gateway):
+            parser.error("Identity does not match the configured node or Hub")
+    client = NodeClient(args.gateway, args.token_file, heartbeat, broker=broker)
+    protected_path = args.identity_file or args.token_file
     logging.basicConfig(level=logging.INFO)
     if args.once:
         asyncio.run(client.post_heartbeat())
     elif args.operator_config:
-        indexer = Indexer(args.index_config, args.device_id, args.token_file) if args.index_config else None
+        indexer = Indexer(args.index_config, args.device_id, protected_path) if args.index_config else None
         asyncio.run(run_operator(client, args.operator_config, indexer))
     elif args.index_config:
-        indexer = Indexer(args.index_config, args.device_id, args.token_file)
+        indexer = Indexer(args.index_config, args.device_id, protected_path)
         asyncio.run(run_indexed(client, indexer))
     else:
         asyncio.run(client.run())

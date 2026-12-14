@@ -13,6 +13,7 @@ import '../models/client_state.dart';
 import '../models/client_wire.dart';
 import '../models/wire_codec.dart';
 import 'approval_card.dart';
+import 'approval_alert_settings.dart';
 import 'citation_card.dart';
 import 'device_drawer.dart';
 import 'voice_note_bar.dart';
@@ -162,6 +163,11 @@ class _ChatScreenState extends State<ChatScreen> {
                 ),
               ),
             ),
+          ),
+          IconButton(
+            tooltip: 'Background approval alerts',
+            icon: const Icon(Icons.notifications_outlined),
+            onPressed: () => showApprovalAlertSettings(context),
           ),
           IconButton(
             tooltip: 'Android node settings',

@@ -25,6 +25,10 @@ class NodeService : Service() {
     private var dot: OverlayDot? = null
     @Volatile private var enabled = false
     private var attempt = 0
+    private var connectionGeneration = 0
+    private val credentialExecutor = java.util.concurrent.Executors.newSingleThreadExecutor()
+    private var network: NetworkWatch? = null
+    private val reconnectOnPath = Runnable { if (enabled) connect() }
     private var ledger: NodeLedger? = null
     private var pending: ReviewedDraft? = null
     private var dialog: AlertDialog? = null
@@ -61,6 +65,10 @@ class NodeService : Service() {
     override fun onCreate() {
         super.onCreate()
         active = this
+        network = NetworkWatch(this) {
+            main.removeCallbacks(reconnectOnPath)
+            main.postDelayed(reconnectOnPath, 500)
+        }.also { it.start() }
         if (Build.VERSION.SDK_INT >= 26) {
             getSystemService(NotificationManager::class.java).createNotificationChannel(
                 NotificationChannel(CHANNEL, "AVE execution node", NotificationManager.IMPORTANCE_LOW))
@@ -102,14 +110,38 @@ class NodeService : Service() {
         return START_NOT_STICKY
     }
 
-    private fun connect() {
+    private fun connect(rejected: String? = null) {
         if (!enabled) return
-        val credentials = runCatching { NodeCredentials.read(this) }.getOrNull()
-        if (credentials == null) {
-            pause()
-            publish("error")
-            return
+        val generation = ++connectionGeneration
+        transport?.close()
+        transport = null
+        credentialExecutor.execute {
+            val result = runCatching {
+                val broker = PairingBroker.get(this, "node")
+                if (broker.exists()) broker.credentials(force = rejected != null, rejected = rejected)?.let {
+                    NodeCredentials.parse(it.getValue("origin"), it.getValue("token"))
+                } else NodeCredentials.read(this)
+            }
+            main.post {
+                if (!enabled || generation != connectionGeneration) return@post
+                val credentials = result.getOrNull()
+                if (credentials != null) begin(credentials, rejected != null)
+                else if (!PairingBroker.get(this, "node").exists() || (result.exceptionOrNull() as? PairingFailure)?.status == 403) {
+                    pause()
+                    publish("error")
+                } else retryConnection()
+            }
         }
+    }
+
+    private fun retryConnection() {
+        val generation = connectionGeneration
+        val ceiling = minOf(30_000L, 1_000L shl minOf(attempt++, 5))
+        main.postDelayed({ if (enabled && generation == connectionGeneration && transport == null) connect() },
+            Random.nextLong(ceiling + 1))
+    }
+
+    private fun begin(credentials: NodeCredentials, renewed: Boolean) {
         transport?.close()
         val next = NodeTransport(credentials)
         transport = next
@@ -130,14 +162,20 @@ class NodeService : Service() {
         next.connect(tools, { status ->
             main.post {
                 if (!enabled || transport !== next) return@post
-                publish(status)
-                if (status == "running") { attempt = 0; heartbeat(next) }
+                publish(if (status == "running") status else "error")
+                if (status == "running") {
+                    heartbeat(next)
+                    main.postDelayed({ if (transport === next) attempt = 0 }, 30_000)
+                }
                 else {
                     transport = null
                     clearDraft()
                     next.close()
-                    val ceiling = minOf(30_000L, 1_000L shl minOf(attempt++, 5))
-                    main.postDelayed({ if (enabled && transport == null) connect() }, Random.nextLong(1_000L, ceiling + 1))
+                    when {
+                        status == "forbidden" -> { pause(); publish("error") }
+                        status == "unauthenticated" && !renewed && PairingBroker.get(this, "node").exists() -> connect(credentials.token)
+                        else -> retryConnection()
+                    }
                 }
                 refreshOverlay()
             }
@@ -340,7 +378,16 @@ class NodeService : Service() {
 
     private fun heartbeat(current: NodeTransport) {
         if (!enabled || transport !== current) return
-        current.heartbeat()
+        if (PairingBroker.get(this, "node").exists() && current.expiresSoon()) {
+            connect()
+            return
+        }
+        current.heartbeat { code -> main.post {
+            if (transport === current) {
+                if (code == 403) { pause(); publish("error") }
+                else if (code == 401) connect(current.accessToken())
+            }
+        } }
         main.postDelayed({ heartbeat(current) }, 15_000L)
     }
 
@@ -356,6 +403,7 @@ class NodeService : Service() {
 
     fun pause() {
         enabled = false
+        connectionGeneration++
         main.removeCallbacksAndMessages(null)
         clearDraft()
         ledger?.close()
@@ -370,10 +418,13 @@ class NodeService : Service() {
 
     override fun onDestroy() {
         pause()
+        network?.close()
+        credentialExecutor.shutdownNow()
         unregisterReceiver(lock)
         active = null
         publish("stopped")
-        stopForeground(STOP_FOREGROUND_REMOVE)
+        if (Build.VERSION.SDK_INT >= 24) stopForeground(STOP_FOREGROUND_REMOVE)
+        else @Suppress("DEPRECATION") stopForeground(true)
         super.onDestroy()
     }
 }

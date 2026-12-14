@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'ui/approval_card.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:uuid/uuid.dart';
@@ -6,6 +8,7 @@ import 'package:uuid/uuid.dart';
 import 'data/approval_repository.dart';
 import 'data/chat_repository.dart';
 import 'data/credentials.dart';
+import 'data/pairing_repository.dart';
 import 'data/duplex_repository.dart';
 import 'data/hub_transport.dart';
 import 'data/voice_repository.dart';
@@ -22,9 +25,11 @@ import 'ui/connection_screen.dart';
 final clockProvider = Provider<Clock>((_) => DateTime.now);
 final nonceProvider = Provider<NonceSource>((_) => const Uuid().v4);
 final credentialsProvider = Provider<SecureCredentials>(
-  (_) => const PlatformCredentials(
-    FlutterSecureStorage(
-      aOptions: AndroidOptions(encryptedSharedPreferences: true),
+  (_) => const PairedCredentials(
+    PlatformCredentials(
+      FlutterSecureStorage(
+        aOptions: AndroidOptions(encryptedSharedPreferences: true),
+      ),
     ),
   ),
 );
@@ -82,13 +87,64 @@ class AveApp extends ConsumerStatefulWidget {
 
 class _AveAppState extends ConsumerState<AveApp> with WidgetsBindingObserver {
   bool configure = false;
+  final navigator = GlobalKey<NavigatorState>();
+
+  Future<void> _notificationReview() async {
+    String? approval;
+    try {
+      approval = await const PairingRepository().openApproval();
+    } on MissingPluginException {
+      return;
+    }
+    final page = navigator.currentContext;
+    if (!mounted || approval == null || page == null || !page.mounted) return;
+    final controller = ref.read(approvalProvider);
+    await showDialog<void>(
+      context: page,
+      builder: (dialog) => AlertDialog(
+        title: const Text('Review approval'),
+        content: ListenableBuilder(
+          listenable: controller,
+          builder: (_, _) {
+            for (final card in controller.cards) {
+              if (card.approvalId == approval &&
+                  card.state == 'pending' &&
+                  controller.remaining(card) > Duration.zero &&
+                  controller.session.state.online) {
+                return ApprovalCard(card: card, controller: controller);
+              }
+            }
+            return const Text(
+              'Waiting for the Hub. The request may have expired.',
+            );
+          },
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialog),
+            child: const Text('Close'),
+          ),
+        ],
+      ),
+    );
+  }
 
   @override
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
+    PairingRepository.channel.setMethodCallHandler((call) async {
+      if (!mounted) return;
+      if (call.method == 'networkChanged') {
+        ref.read(sessionProvider).networkChanged();
+      }
+      if (call.method == 'approvalOpened') unawaited(_notificationReview());
+    });
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (mounted) ref.read(sessionProvider).reconnect();
+      if (mounted) {
+        ref.read(sessionProvider).reconnect();
+        unawaited(_notificationReview());
+      }
     });
   }
 
@@ -107,6 +163,7 @@ class _AveAppState extends ConsumerState<AveApp> with WidgetsBindingObserver {
 
   @override
   void dispose() {
+    PairingRepository.channel.setMethodCallHandler(null);
     WidgetsBinding.instance.removeObserver(this);
     super.dispose();
   }
@@ -124,6 +181,7 @@ class _AveAppState extends ConsumerState<AveApp> with WidgetsBindingObserver {
         phase == SessionPhase.credentialsRequired ||
         phase == SessionPhase.forbidden;
     return MaterialApp(
+      navigatorKey: navigator,
       title: 'AVE',
       theme: ThemeData(
         colorScheme: ColorScheme.fromSeed(seedColor: const Color(0xff005f56)),

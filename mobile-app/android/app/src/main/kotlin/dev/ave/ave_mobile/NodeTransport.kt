@@ -29,7 +29,7 @@ internal data class NodeCredentials(val origin: HttpUrl, val token: String, val 
         private const val PREF = "executor_credentials"
         private val REQUIRED = setOf("node:heartbeat", "node:connect", "node:execute")
 
-        private fun parse(origin: String, token: String): NodeCredentials {
+        internal fun parse(origin: String, token: String): NodeCredentials {
             val url = origin.toHttpUrl()
             require(url.isHttps && url.host.endsWith(".ts.net") && url.encodedPath == "/" &&
                 url.query == null && url.fragment == null && url.username.isEmpty() && url.password.isEmpty())
@@ -88,7 +88,10 @@ internal class NodeTransport(private val credentials: NodeCredentials) {
         .header("X-Request-Timestamp", (System.currentTimeMillis() / 1000).toString())
         .header("X-Request-Nonce", UUID.randomUUID().toString())
 
-    fun heartbeat() {
+    fun expiresSoon() = credentials.expiry - System.currentTimeMillis() / 1000 <= 120
+    fun accessToken() = credentials.token
+
+    fun heartbeat(status: (Int) -> Unit = {}) {
         val caps = JSONObject().put("cpu_cores", Runtime.getRuntime().availableProcessors())
             .put("memory_bytes", Runtime.getRuntime().maxMemory()).put("tools", JSONArray())
         val body = JSONObject().put("device_id", credentials.device).put("os", "android")
@@ -96,7 +99,11 @@ internal class NodeTransport(private val credentials: NodeCredentials) {
         client.newCall(request("/v1/nodes/heartbeat").post(body.toRequestBody("application/json".toMediaType())).build())
             .enqueue(object : okhttp3.Callback {
                 override fun onFailure(call: okhttp3.Call, e: java.io.IOException) = Unit
-                override fun onResponse(call: okhttp3.Call, response: Response) = response.close()
+                override fun onResponse(call: okhttp3.Call, response: Response) {
+                    val code = response.code
+                    response.close()
+                    status(code)
+                }
             })
     }
 
@@ -122,8 +129,9 @@ internal class NodeTransport(private val credentials: NodeCredentials) {
                 status("error")
             }
             override fun onFailure(webSocket: WebSocket, t: Throwable, response: Response?) {
+                val code = response?.code
                 response?.close()
-                status("error")
+                status(if (code == 403) "forbidden" else if (code == 401) "unauthenticated" else "error")
             }
         })
     }

@@ -16,6 +16,24 @@ final class Credentials {
   final Uri origin;
   final String token;
 
+  String? get deviceId {
+    try {
+      final raw = utf8.decode(
+        base64Url.decode(base64Url.normalize(token.split('.')[1])),
+      );
+      final value = decodeObject(raw)['sub'];
+      return value is String ? value : null;
+    } on FormatException {
+      return null;
+    }
+  }
+
+  bool sameDevice(Credentials other) =>
+      matches(other) ||
+      (origin == other.origin &&
+          deviceId != null &&
+          deviceId == other.deviceId);
+
   DateTime? get expiresAt {
     try {
       final claims = decodeObject(

@@ -33,6 +33,12 @@ async def enrollment(args):
             await conn.execute("INSERT INTO devices(device_id,login,name,os,scopes) VALUES($1,$2,$3,$4,$5)",
                                device_id,args.login,args.name,args.os,list(dict.fromkeys(args.scope)))
             print(device_id)
+        elif args.command == "pair-invite":
+            from .device_issuer import create_invite
+            import json
+
+            invite = await create_invite(conn, args.device_id, args.role, args.origin)
+            create_file(args.output, json.dumps(invite).encode("utf-8"))
         elif args.command == "revoke":
             if await conn.execute("UPDATE devices SET revoked=true WHERE device_id=$1",args.device_id) == "UPDATE 0":
                 raise ValueError("Device is not enrolled")
@@ -58,7 +64,7 @@ def main():
     keys = sub.add_parser("keys")
     keys.add_argument("--private-key", type=Path, required=True)
     keys.add_argument("--public-key", type=Path, required=True)
-    for command in ("register","revoke","issue"):
+    for command in ("register","revoke","issue","pair-invite"):
         action = sub.add_parser(command)
         action.add_argument("--dsn-file", type=Path, required=True)
         if command == "register":
@@ -69,6 +75,10 @@ def main():
                                 choices=["node:execute","clipboard:read","clipboard:write","jobs:read","jobs:write","policy:read","policy:write","node:heartbeat","node:connect","devices:read","sync:write","knowledge:read","client:chat","client:voice","approvals:write","approvals:preview"])
         else:
             action.add_argument("--device-id",type=UUID,required=True)
+        if command == "pair-invite":
+            action.add_argument("--role", choices=["client", "node"], required=True)
+            action.add_argument("--origin", required=True)
+            action.add_argument("--output", type=Path, required=True)
         if command == "issue":
             action.add_argument("--private-key",type=Path,required=True)
             action.add_argument("--output",type=Path,required=True)

@@ -69,7 +69,7 @@ async def apply(node, http, instance, dispatch, cfg, browser, ledger, tools, cap
         data = {"tool": call.tool, "outcome": "applied"} if receipt == "applied" else None
         return Result.model_validate_json(json.dumps({"effect_id": str(dispatch.effect_id), "digest": dispatch.digest,
             "status": "ok" if data else "unknown", "data": data}))
-    headers = node.headers() | {"X-AVE-Instance": str(instance)}
+    headers = (await node.headers()) | {"X-AVE-Instance": str(instance)}
     url = f"{node.http_url}/v1/jobs/{dispatch.job_id}/effects/{dispatch.effect_id}/authorize"
     reply = await http.post(url, headers=headers, json={"lease_id": str(dispatch.lease_id), "digest": dispatch.digest})
     if reply.status_code != 204 or dispatch.expires_at <= datetime.now(timezone.utc):
@@ -91,7 +91,7 @@ async def apply(node, http, instance, dispatch, cfg, browser, ledger, tools, cap
                 else:
                     raw = capture.take(call)
                     media_type = "image/png"
-                headers = node.headers() | {
+                headers = (await node.headers()) | {
                     "X-AVE-Instance": str(instance), "X-AVE-Lease": str(dispatch.lease_id),
                     "X-AVE-Digest": dispatch.digest, "Content-Type": media_type,
                 }
@@ -153,14 +153,21 @@ async def run(node, path):
                     try:
                         instance = uuid4()
                         endpoint = node.http_url.replace("https:", "wss:", 1) + "/v1/operator/node"
-                        async with connect(endpoint, additional_headers=node.headers(), subprotocols=["ave.executor.v1"],
+                        handshake = await node.headers()
+                        async with connect(endpoint, additional_headers=handshake, subprotocols=["ave.executor.v1"],
                                            proxy=None, max_size=65536, ping_interval=20, ping_timeout=10) as ws:
                             if ws.subprotocol != "ave.executor.v1":
                                 raise ValueError("Executor protocol unavailable")
                             await ws.send(HelloFrame(v=1, type="hello",
                                 payload=Hello(device_id=device, instance=instance, tools=[tool for tool in tools if tool in config.bindings])).model_dump_json())
                             retry = 1
-                            async for message in ws:
+                            while True:
+                                try:
+                                    message = await asyncio.wait_for(ws.recv(), 15)
+                                except TimeoutError:
+                                    if node.broker and (await node.headers())["Authorization"] != handshake["Authorization"]:
+                                        break
+                                    continue
                                 if not isinstance(message, str):
                                     raise ValueError("Expected text frame")
                                 frame = decode(DispatchFrame | LookupFrame, message)

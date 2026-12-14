@@ -22,7 +22,7 @@ class Sweeper:
 
     async def run(self):
         while True:
-            await asyncio.sleep(5)
+            await asyncio.sleep(1)
             try:
                 await self.tick()
             except (asyncpg.PostgresError, OSError, TimeoutError):

@@ -34,6 +34,11 @@ android {
         versionName = flutter.versionName
     }
 
+    packaging {
+        // JVM module metadata from Bouncy Castle and JSpecify is unused by Android.
+        resources.excludes += "META-INF/versions/9/OSGI-INF/MANIFEST.MF"
+    }
+
     buildTypes {
         release {
             // TODO: Add your own signing config for the release build.
@@ -49,6 +54,7 @@ flutter {
 
 dependencies {
     implementation("com.squareup.okhttp3:okhttp:4.12.0")
+    implementation("org.bouncycastle:bcprov-jdk18on:1.79")
     androidTestImplementation("androidx.test.ext:junit:1.2.1")
     androidTestImplementation("androidx.test:runner:1.6.2")
 }

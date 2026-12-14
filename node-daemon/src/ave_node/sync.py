@@ -17,8 +17,12 @@ async def deliver(client, node, device, entry):
     probe = SyncDeltaProbe(kind="probe", device_id=device, seq=seq, body_sha256=sha)
 
     async def post(payload):
-        headers = {**node.headers(), "Content-Type": "application/json"}
+        headers = {**await node.headers(), "Content-Type": "application/json"}
         response = await client.post(node.http_url + "/v1/sync/deltas", headers=headers, content=payload)
+        if response.status_code == 401 and node.broker:
+            rejected = headers["Authorization"].removeprefix("Bearer ")
+            headers.update(await node.headers(rejected=rejected))
+            response = await client.post(node.http_url + "/v1/sync/deltas", headers=headers, content=payload)
         response.raise_for_status()
         ack = SyncDeltaAck.model_validate_json(response.content)
         if (ack.device_id, ack.seq, ack.body_sha256) != (device, seq, sha):

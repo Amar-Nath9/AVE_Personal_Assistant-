@@ -33,13 +33,19 @@ class _ConnectionScreenState extends State<ConnectionScreen> {
       error = null;
     });
     try {
-      await widget.session.provision(origin.text.trim(), token.text.trim());
+      final address = origin.text.trim();
+      final code = token.text.trim();
+      if (code.startsWith("{")) {
+        await widget.session.pair(address, code);
+      } else {
+        await widget.session.provision(address, code);
+      }
       if (mounted) widget.onSaved();
     } on Object {
       if (mounted) {
         setState(
           () => error =
-              'Check the hub address, device token, and Tailscale connection.',
+              'Check the hub address, pairing invitation, and Tailscale connection.',
         );
       }
     } finally {
@@ -101,7 +107,9 @@ class _ConnectionScreenState extends State<ConnectionScreen> {
                 obscureText: true,
                 enableSuggestions: false,
                 autocorrect: false,
-                decoration: const InputDecoration(labelText: 'Device token'),
+                decoration: const InputDecoration(
+                  labelText: 'Pairing invitation or device token',
+                ),
               ),
               if (error case final message?)
                 Padding(

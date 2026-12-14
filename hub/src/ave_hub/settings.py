@@ -32,6 +32,9 @@ class Settings:
     livekit_internal_url: str = "http://voice-sfu:7880"
     livekit_key_path: str = "/run/ave-operator/livekit-keys.yaml"
     otlp_endpoint: str = ""
+    online_key: Ed25519PublicKey | None = None
+    issuer_socket: str = ""
+    accept_legacy_tokens: bool = True
 
     @classmethod
     def from_environment(cls) -> "Settings":
@@ -42,7 +45,13 @@ class Settings:
         key = load_pem_public_key(Path(os.environ["AVE_PUBLIC_KEY_FILE"]).read_bytes())
         if not isinstance(key, Ed25519PublicKey):
             raise ValueError("An Ed25519 public key is required")
-        return cls(dsn, login, key, chat_model=os.getenv("AVE_CHAT_MODEL", ""),
+        online_path = os.getenv("AVE_ONLINE_PUBLIC_KEY_FILE", "")
+        online = load_pem_public_key(Path(online_path).read_bytes()) if online_path else None
+        if online is not None and not isinstance(online, Ed25519PublicKey):
+            raise ValueError("An Ed25519 issuer public key is required")
+        return cls(dsn, login, key, online_key=online,
+                   issuer_socket=os.getenv("AVE_ISSUER_SOCKET", ""),
+                   accept_legacy_tokens=os.getenv("AVE_ACCEPT_LEGACY_TOKENS", "true") == "true", chat_model=os.getenv("AVE_CHAT_MODEL", ""),
                    ollama_url=os.getenv("AVE_OLLAMA_URL", "http://ollama:11434").rstrip("/"),
                    voice_enabled=os.getenv("AVE_VOICE_ENABLED") == "true",
                    preview_enabled=os.getenv("AVE_PREVIEW_ENABLED") == "true",

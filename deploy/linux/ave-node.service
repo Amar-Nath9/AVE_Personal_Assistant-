@@ -1,0 +1,24 @@
+[Unit]
+Description=AVE enrolled headless node
+Wants=network-online.target
+After=network-online.target tailscaled.service
+
+[Service]
+Type=simple
+User=ave-node
+Group=ave-node
+WorkingDirectory=/opt/ave
+LoadCredentialEncrypted=ave-node-identity:/etc/ave/node-identity.cred
+EnvironmentFile=/etc/ave/node.env
+ExecStart=/opt/ave/.venv/bin/python -m ave_node.main --identity-file ${CREDENTIALS_DIRECTORY}/ave-node-identity --gateway ${AVE_NODE_ORIGIN} --device-id ${AVE_NODE_DEVICE_ID} --memory-bytes ${AVE_NODE_MEMORY_BYTES} --index-config /etc/ave/index.json
+Restart=on-failure
+RestartSec=5
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=read-only
+PrivateTmp=true
+StateDirectory=ave-node
+UMask=0077
+
+[Install]
+WantedBy=multi-user.target

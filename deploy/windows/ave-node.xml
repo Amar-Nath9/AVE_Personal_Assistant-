@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<Task version="1.4" xmlns="http://schemas.microsoft.com/windows/2004/02/mit/task">
+  <RegistrationInfo><Description>AVE enrolled desktop node</Description></RegistrationInfo>
+  <Triggers>
+    <LogonTrigger><Enabled>true</Enabled><UserId>OWNER_ACCOUNT</UserId></LogonTrigger>
+    <SessionStateChangeTrigger><Enabled>true</Enabled><UserId>OWNER_ACCOUNT</UserId><StateChange>SessionUnlock</StateChange></SessionStateChangeTrigger>
+  </Triggers>
+  <Principals>
+    <Principal id="Owner"><UserId>OWNER_ACCOUNT</UserId><LogonType>InteractiveToken</LogonType><RunLevel>LeastPrivilege</RunLevel></Principal>
+  </Principals>
+  <Settings>
+    <MultipleInstancesPolicy>IgnoreNew</MultipleInstancesPolicy>
+    <DisallowStartIfOnBatteries>false</DisallowStartIfOnBatteries>
+    <StopIfGoingOnBatteries>false</StopIfGoingOnBatteries>
+    <StartWhenAvailable>true</StartWhenAvailable>
+    <ExecutionTimeLimit>PT0S</ExecutionTimeLimit>
+    <RestartOnFailure><Interval>PT1M</Interval><Count>999</Count></RestartOnFailure>
+  </Settings>
+  <Actions Context="Owner">
+    <Exec>
+      <Command>ABSOLUTE_VENV_PYTHON</Command>
+      <Arguments>-m ave_node.main --identity-file "IDENTITY_FILE" --gateway "TAILNET_HTTPS_ORIGIN" --device-id DEVICE_UUID --memory-bytes MEMORY_BYTES --index-config "INDEX_CONFIG" --operator-config "OPERATOR_CONFIG"</Arguments>
+      <WorkingDirectory>ABSOLUTE_CHECKOUT</WorkingDirectory>
+    </Exec>
+  </Actions>
+</Task>

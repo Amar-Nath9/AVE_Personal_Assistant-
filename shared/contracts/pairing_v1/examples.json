@@ -1,0 +1,30 @@
+{
+  "PairProof": {
+    "device_id": "00000000-0000-4000-8000-000000000001",
+    "role": "node",
+    "signature": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+    "invite_id": "00000000-0000-4000-8000-000000000002",
+    "secret": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+    "public_key": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"
+  },
+  "RefreshProof": {
+    "device_id": "00000000-0000-4000-8000-000000000001",
+    "role": "node",
+    "signature": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"
+  },
+  "Invitation": {
+    "v": 1,
+    "origin": "https://hub.example.ts.net",
+    "device_id": "00000000-0000-4000-8000-000000000001",
+    "role": "node",
+    "invite_id": "00000000-0000-4000-8000-000000000002",
+    "secret": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+    "expires_at": "2026-12-14T00:01:00Z"
+  },
+  "Grant": {
+    "device_id": "00000000-0000-4000-8000-000000000001",
+    "key_id": "00000000-0000-4000-8000-000000000002",
+    "access_token": "fixture.payload.signature",
+    "expires_at": "2026-12-14T00:01:00Z"
+  }
+}

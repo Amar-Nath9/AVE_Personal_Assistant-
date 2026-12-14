@@ -36,6 +36,15 @@ class RequestIdentity:
             raise Rejected(401, "unauthenticated")
 
 
+def owner_login(headers, settings: Settings) -> str:
+    values = headers.getlist("Tailscale-User-Login")
+    if len(values) != 1 or not values[0]:
+        raise Rejected(401, "unauthenticated")
+    if not values[0].isascii() or values[0] != settings.owner_login:
+        raise Rejected(403, "forbidden")
+    return values[0]
+
+
 def authenticate(headers, settings: Settings, now: int) -> RequestIdentity:
     def one(name: str) -> str:
         values = headers.getlist(name)
@@ -54,7 +63,14 @@ def authenticate(headers, settings: Settings, now: int) -> RequestIdentity:
         nonce = UUID(nonce_value)
         if nonce.version != 4 or str(nonce) != nonce_value:
             raise ValueError
-        payload = jwt.decode(token, settings.public_key, algorithms=["EdDSA"],
+        kid = jwt.get_unverified_header(token).get("kid")
+        if kid == "online-1" and settings.online_key is not None:
+            key = settings.online_key
+        elif kid is None and settings.accept_legacy_tokens:
+            key = settings.public_key
+        else:
+            raise ValueError("Unknown signing key")
+        payload = jwt.decode(token, key, algorithms=["EdDSA"],
                              issuer="ave-hub", audience="ave-api",
                              options={"strict_aud": True, "verify_exp": False,
                                       "verify_nbf": False, "verify_iat": False})

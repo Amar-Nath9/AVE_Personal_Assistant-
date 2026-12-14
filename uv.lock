@@ -262,6 +262,7 @@ version = "0.1.0"
 source = { editable = "node-daemon" }
 dependencies = [
     { name = "ave-shared" },
+    { name = "cryptography" },
     { name = "fastembed" },
     { name = "httpx" },
     { name = "pymupdf" },
@@ -272,7 +273,6 @@ dependencies = [
 
 [package.optional-dependencies]
 operator = [
-    { name = "cryptography" },
     { name = "mcp" },
     { name = "pillow" },
     { name = "playwright" },
@@ -287,7 +287,7 @@ vision-release = [
 [package.metadata]
 requires-dist = [
     { name = "ave-shared", editable = "shared" },
-    { name = "cryptography", marker = "extra == 'operator'", specifier = ">=50,<51" },
+    { name = "cryptography", specifier = ">=50,<51" },
     { name = "fastembed", specifier = ">=0.7.3,<0.8" },
     { name = "httpx", specifier = ">=0.28,<1" },
     { name = "mcp", marker = "extra == 'operator'", specifier = ">=2.0,<3" },

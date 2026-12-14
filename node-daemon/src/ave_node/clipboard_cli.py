@@ -40,10 +40,10 @@ async def transfer(config):
                 if input(f"Share approved phrase {config.phrase!r}? Type share: ") != "share":
                     return
                 parcel = pairing.seal(config.phrase, datetime.now(timezone.utc), confirmed=True)
-                response = await client.post(url, headers=node.headers(), json=parcel.model_dump(mode="json"))
+                response = await client.post(url, headers=await node.headers(), json=parcel.model_dump(mode="json"))
                 response.raise_for_status()
                 return
-            response = await client.get(url + "/next", headers=node.headers())
+            response = await client.get(url + "/next", headers=await node.headers())
             response.raise_for_status()
             if response.status_code == 204:
                 print("No eligible phrase waiting.")

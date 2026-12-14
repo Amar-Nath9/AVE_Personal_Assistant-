@@ -209,7 +209,7 @@ final class PrivateHubTransport implements HubTransport {
             'X-Request-ID': ?requestId,
             if (route.path == '/v1/jobs') 'X-AVE-Contract': 'operator_v2',
             if (route.path.startsWith('/v1/approvals/'))
-              'X-AVE-Contract': _v2Credentials?.matches(credentials) == true
+              'X-AVE-Contract': _v2Credentials?.sameDevice(credentials) == true
                   ? 'operator_v2'
                   : 'operator_v1',
           },

@@ -6,6 +6,7 @@ import 'package:flutter/foundation.dart';
 import '../data/chat_repository.dart';
 import '../data/credentials.dart';
 import '../data/hub_transport.dart';
+import '../data/pairing_repository.dart';
 import '../models/client_state.dart';
 import '../models/client_wire.dart';
 import '../models/wire_codec.dart';
@@ -29,6 +30,9 @@ class SessionController extends ChangeNotifier {
   HubSocket? _socket;
   Credentials? _active;
   Timer? _retry;
+  Timer? _rotate;
+  DateTime? _readyAt;
+  bool _renewedAfterDenial = false;
   int _generation = 0;
   int _credentialEpoch = 0;
   int get credentialEpoch => _credentialEpoch;
@@ -55,6 +59,8 @@ class SessionController extends ChangeNotifier {
   void _invalidate() {
     _generation++;
     _retry?.cancel();
+    _rotate?.cancel();
+    _readyAt = null;
     final old = _socket;
     _socket = null;
     if (old != null) unawaited(old.close());
@@ -69,12 +75,28 @@ class SessionController extends ChangeNotifier {
     }
     final current = _active;
     if (current != null && !current.matches(value)) {
-      _credentialEpoch++;
+      if (!current.sameDevice(value)) {
+        _credentialEpoch++;
+        _active = value;
+        reconnect();
+        throw const HubFailure(401, 'credentials_rotated');
+      }
       _active = value;
       reconnect();
-      throw const HubFailure(401, 'credentials_rotated');
     }
     return value;
+  }
+
+  Future<void> pair(String origin, String bundle) async {
+    final credentials = storage;
+    if (credentials is! PairedCredentials) {
+      throw StateError('Pairing unavailable');
+    }
+    await credentials.pairing.pair(origin, bundle);
+    await credentials.legacy.clear();
+    _active = null;
+    _credentialEpoch++;
+    reconnect();
   }
 
   Future<void> provision(String origin, String token) async {
@@ -137,7 +159,7 @@ class SessionController extends ChangeNotifier {
         _show(SessionPhase.credentialsRequired);
         return;
       }
-      if (_active != null && !_active!.matches(credentials)) {
+      if (_active != null && !_active!.sameDevice(credentials)) {
         _credentialEpoch++;
         _show(SessionPhase.connecting, clear: true);
       }
@@ -148,7 +170,9 @@ class SessionController extends ChangeNotifier {
       incoming = StreamIterator(connection.events);
       final ready = await _ready(incoming);
       if (generation != _generation) return;
-      _attempt = 0;
+      _readyAt = chat.clock();
+      _scheduleRotation(credentials, generation);
+      _renewedAfterDenial = false;
       _frames.add(ready);
       _show(SessionPhase.online);
       while (await incoming.moveNext() && generation == _generation) {
@@ -170,6 +194,7 @@ class SessionController extends ChangeNotifier {
       }
       if (generation != _generation) return;
       if (connection.closeCode == 1008) {
+        if (await _recoverPairing(generation, credentials.token)) return;
         if (!(credentials.expiresAt?.isAfter(chat.clock()) ?? false)) {
           _show(SessionPhase.credentialsRequired);
           return;
@@ -187,7 +212,9 @@ class SessionController extends ChangeNotifier {
       if (generation != _generation) return;
       switch (error.status) {
         case 401:
-          _show(SessionPhase.credentialsRequired);
+          if (!await _recoverPairing(generation, _active?.token)) {
+            _show(SessionPhase.credentialsRequired);
+          }
         case 403:
           _show(SessionPhase.forbidden);
         default:
@@ -203,11 +230,73 @@ class SessionController extends ChangeNotifier {
   }
 
   void _schedule() {
+    final readyAt = _readyAt;
+    if (readyAt != null &&
+        chat.clock().difference(readyAt) >= const Duration(seconds: 30)) {
+      _attempt = 0;
+    }
+    _readyAt = null;
     _show(SessionPhase.backoff, error: 'Connection interrupted');
-    final seconds = [1, 2, 4, 8, 16, 30][min(_attempt++, 5)];
-    _retry = Timer(
-      Duration(milliseconds: seconds * 1000 + (jitter() * 1000).floor()),
-      _start,
+    _retry = Timer(reconnectDelay(_attempt++, jitter()), _start);
+  }
+
+  Future<bool> _recoverPairing(int generation, String? rejected) async {
+    final credentials = storage;
+    if (credentials is! PairedCredentials || _renewedAfterDenial) return false;
+    _renewedAfterDenial = true;
+    try {
+      final refreshed = await credentials.pairing.credentials(
+        force: true,
+        rejected: rejected,
+      );
+      if (generation != _generation) return true;
+      if (refreshed == null) return false;
+      _active = refreshed;
+      reconnect();
+      return true;
+    } on HubFailure catch (error) {
+      if (generation != _generation) return true;
+      if (error.status == 403) {
+        _show(SessionPhase.forbidden);
+      } else {
+        _renewedAfterDenial = false;
+        _schedule();
+      }
+      return true;
+    }
+  }
+
+  void _scheduleRotation(Credentials token, int generation) {
+    final credentials = storage;
+    final expiry = token.expiresAt;
+    if (credentials is! PairedCredentials || expiry == null) return;
+    final until =
+        expiry.difference(chat.clock()) - const Duration(seconds: 150);
+    _rotate?.cancel();
+    _rotate = Timer(
+      until > Duration.zero ? until : const Duration(seconds: 15),
+      () async {
+        if (generation != _generation) return;
+        try {
+          final current = await credentials.pairing.credentials();
+          if (generation != _generation || current == null) return;
+          if (!current.matches(token)) {
+            _active = current;
+            _renewedAfterDenial = false;
+            reconnect();
+          } else {
+            _scheduleRotation(token, generation);
+          }
+        } on HubFailure catch (error) {
+          if (generation != _generation) return;
+          if (error.status == 403) {
+            _invalidate();
+            _show(SessionPhase.forbidden);
+          } else {
+            _scheduleRotation(token, generation);
+          }
+        }
+      },
     );
   }
 
@@ -238,7 +327,7 @@ class SessionController extends ChangeNotifier {
     if (!operator) throw const HubFailure(0, 'operator_unavailable');
     final epoch = credentialEpoch;
     final result = await chat.transport.post(
-      await auth(),
+      await authForOperation(const Duration(seconds: 120)),
       '/v1/jobs',
       body: body,
       limit: 4096,
@@ -247,6 +336,39 @@ class SessionController extends ChangeNotifier {
       throw const HubFailure(401, 'credentials_rotated');
     }
     return id(decodeObject(result)['job_id']);
+  }
+
+  Future<Credentials?> refreshRejected(Credentials rejected) async {
+    final credentials = storage;
+    if (credentials is! PairedCredentials || _paused || _ended) return null;
+    final epoch = _credentialEpoch;
+    final refreshed = await credentials.pairing.credentials(
+      force: true,
+      rejected: rejected.token,
+    );
+    if (epoch != _credentialEpoch ||
+        _paused ||
+        _ended ||
+        refreshed == null ||
+        !refreshed.sameDevice(rejected)) {
+      return null;
+    }
+    return refreshed;
+  }
+
+  Future<Credentials> authForOperation(Duration minimumLifetime) async {
+    final current = await auth();
+    final paired = storage;
+    if (paired is PairedCredentials &&
+        (current.expiresAt?.difference(chat.clock()) ?? Duration.zero) <
+            minimumLifetime) {
+      final refreshed = await paired.pairing.credentials(
+        force: true,
+        rejected: current.token,
+      );
+      if (refreshed != null) return refreshed;
+    }
+    return current;
   }
 
   Future<void> acknowledgeJob(String jobId) async {
@@ -273,6 +395,12 @@ class SessionController extends ChangeNotifier {
     _paused = true;
     _invalidate();
     _show(SessionPhase.paused);
+  }
+
+  void networkChanged() {
+    if (!_paused && !_ended && _state.phase != SessionPhase.forbidden) {
+      reconnect();
+    }
   }
 
   void resume() {

@@ -149,6 +149,8 @@ async def prepare(state, claimed, *, retry=False, grant=False):
                 if not approval:
                     if grant or retry:
                         raise Rejected(403, "forbidden")
+                    if row["authorized_until"] < now + timedelta(seconds=60):
+                        raise Rejected(410, "expired")
                     await make_approval(conn, row, step, requester, call, now)
                     return None
                 if approval["state"] == "pending":

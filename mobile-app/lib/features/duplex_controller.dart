@@ -93,7 +93,9 @@ class DuplexController extends ChangeNotifier {
     _sessionGeneration = session.credentialEpoch;
     _set(DuplexPhase.connecting);
     try {
-      final credentials = await session.auth();
+      final credentials = await session.authForOperation(
+        const Duration(seconds: 630),
+      );
       if (generation != _generation) return;
       if (!await prepareMic()) {
         if (generation == _generation) _set(DuplexPhase.denied);

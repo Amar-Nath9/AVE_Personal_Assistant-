@@ -1,0 +1,61 @@
+{
+  "$defs": {
+    "ApprovalSnapshot": {
+      "additionalProperties": false,
+      "properties": {
+        "v": {
+          "const": 1,
+          "default": 1,
+          "title": "V",
+          "type": "integer"
+        },
+        "seq": {
+          "minimum": 1,
+          "title": "Seq",
+          "type": "integer"
+        },
+        "server_time": {
+          "format": "date-time",
+          "title": "Server Time",
+          "type": "string"
+        },
+        "pending": {
+          "items": {
+            "$ref": "#/$defs/PendingAlert"
+          },
+          "maxItems": 64,
+          "title": "Pending",
+          "type": "array"
+        }
+      },
+      "required": [
+        "seq",
+        "server_time",
+        "pending"
+      ],
+      "title": "ApprovalSnapshot",
+      "type": "object"
+    },
+    "PendingAlert": {
+      "additionalProperties": false,
+      "properties": {
+        "approval_id": {
+          "format": "uuid4",
+          "title": "Approval Id",
+          "type": "string"
+        },
+        "expires_at": {
+          "format": "date-time",
+          "title": "Expires At",
+          "type": "string"
+        }
+      },
+      "required": [
+        "approval_id",
+        "expires_at"
+      ],
+      "title": "PendingAlert",
+      "type": "object"
+    }
+  }
+}

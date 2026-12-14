@@ -1,0 +1,41 @@
+# Start from repository root with -f compose.yaml -f deploy/auth/compose.pairing.yaml.
+services:
+  hub-api:
+    environment:
+      AVE_ISSUER_SOCKET: /run/ave-issuer/issuer.sock
+      AVE_ONLINE_PUBLIC_KEY_FILE: /run/secrets/online_public_key
+      AVE_ACCEPT_LEGACY_TOKENS: "${AVE_ACCEPT_LEGACY_TOKENS:-true}"
+    secrets: [online_public_key]
+    volumes:
+      - issuer_socket:/run/ave-issuer:ro
+  auth-issuer:
+    build:
+      context: .
+      dockerfile: hub/Dockerfile
+    command: ["python", "-m", "ave_hub.device_issuer"]
+    environment:
+      AVE_OWNER_LOGIN: "${AVE_OWNER_LOGIN:-}"
+      AVE_PAIR_ORIGIN: "${AVE_PAIR_ORIGIN:?Set the exact private Hub HTTPS origin}"
+      AVE_ISSUER_DSN_FILE: /run/secrets/issuer_dsn
+      AVE_ISSUER_PRIVATE_KEY_FILE: /run/secrets/online_private_key
+    secrets: [issuer_dsn, online_private_key]
+    volumes:
+      - issuer_socket:/run/ave-issuer
+    networks: [hub-net]
+    depends_on:
+      postgres:
+        condition: service_healthy
+    restart: unless-stopped
+    user: "10001:10001"
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+volumes:
+  issuer_socket:
+secrets:
+  issuer_dsn:
+    file: "${AVE_ISSUER_DSN_FILE:-../secrets/issuer-dsn}"
+  online_private_key:
+    file: "${AVE_ONLINE_PRIVATE_KEY_FILE:-../secrets/issuer-private.pem}"
+  online_public_key:
+    file: "${AVE_ONLINE_PUBLIC_KEY_FILE:-../secrets/issuer-public.pem}"

@@ -26,6 +26,6 @@ ARG AVE_WITH_VOICE=0
 RUN if [ "$AVE_WITH_VOICE" = 1 ]; then apt-get update && apt-get install -y --no-install-recommends libespeak-ng1 && rm -rf /var/lib/apt/lists/*; fi
 COPY --from=build /app/.venv /app/.venv
 COPY hub/sql hub/sql
-RUN install -d -o 10001 -g 10001 -m 0700 /run/ave-duplex
+RUN install -d -o 10001 -g 10001 -m 0700 /run/ave-duplex /run/ave-issuer
 USER 10001:10001
 CMD ["uvicorn", "ave_hub.app:create_app", "--factory", "--host", "0.0.0.0", "--port", "8000", "--workers", "1", "--ws", "websockets-sansio", "--ws-max-size", "16384", "--ws-max-queue", "8"]

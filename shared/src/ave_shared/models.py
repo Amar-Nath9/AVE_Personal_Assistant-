@@ -28,7 +28,7 @@ def utc(value: datetime) -> datetime:
 
 Timestamp = Annotated[AwareDatetime, AfterValidator(utc)]
 Scope = Literal["node:heartbeat", "node:connect", "devices:read", "sync:write", "knowledge:read", "client:chat", "client:voice", "approvals:write", "approvals:preview", "jobs:read", "jobs:write", "policy:read", "policy:write", "node:execute", "clipboard:read", "clipboard:write"]
-AuditEvent = Literal["heartbeat", "ws.open", "ws.close", "presence.expire", "sync.accept", "knowledge.search", "approval.preview", "approval.approve", "approval.deny", "approval.expire", "approval.request", "policy.change", "policy.block", "job.submit", "job.reserve", "job.finish"]
+AuditEvent = Literal["heartbeat", "ws.open", "ws.close", "presence.expire", "sync.accept", "knowledge.search", "approval.preview", "approval.approve", "approval.deny", "approval.expire", "approval.request", "policy.change", "policy.block", "job.submit", "job.reserve", "job.finish", "auth.pair", "auth.refresh", "auth.revoke"]
 ToolName = Annotated[str, Field(pattern=r"^[a-z][a-z0-9_.-]{0,63}$")]
 
 

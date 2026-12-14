@@ -99,7 +99,7 @@ async def executor_socket(socket: WebSocket):
                 await state.store.check_client(identity, SCOPES, conn)
             remaining = identity.claims.exp - state.clock()
             try:
-                async with asyncio.timeout(min(5, max(0, remaining))):
+                async with asyncio.timeout(min(1, max(0, remaining))):
                     body = await read(socket)
             except TimeoutError:
                 if remaining <= 0:

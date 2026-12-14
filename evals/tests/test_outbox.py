@@ -46,7 +46,10 @@ async def test_sender(state):
             synced_at="2026-01-01T00:00:00Z" if receipt == "applied" else None,
         ))
 
-    node = SimpleNamespace(http_url="https://hub.example", headers=lambda: {"X-Request-Nonce": str(uuid4())})
+    async def request_headers():
+        return {"X-Request-Nonce": str(uuid4())}
+
+    node = SimpleNamespace(http_url="https://hub.example", headers=request_headers, broker=None)
     async with httpx.AsyncClient(transport=httpx.MockTransport(answer)) as client:
         actual = await deliver(client, node, device, (1, sha, body))
     assert actual == ("queued" if state == "missing" else state)

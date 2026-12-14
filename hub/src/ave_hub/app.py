@@ -13,6 +13,8 @@ from ave_shared.embedding import Encoder
 from .client_routes import router as client_router
 from .approval_store import sweep as sweep_approvals
 from .chat_service import ollama_tokens, warm_local_model
+from .auth_routes import router as auth_router
+from .alert_routes import router as alert_router
 from .voice_service import worker as speech_worker
 from .knowledge_routes import router as knowledge_router
 from .projection import Projection
@@ -158,6 +160,8 @@ def create_app(settings=None, *, pool=None, clock=time.time, vector_client=None,
     app.include_router(execution_gateway.router)
     app.include_router(clipboard_relay.router)
     app.include_router(vision_release.router)
+    app.include_router(auth_router)
+    app.include_router(alert_router)
     app.include_router(contacts_mcp.router)
     app.include_router(messaging_mcp.router)
     return app

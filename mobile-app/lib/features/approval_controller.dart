@@ -106,7 +106,15 @@ class ApprovalController extends ChangeNotifier {
     notifyListeners();
     try {
       final credentials = await session.auth();
-      final receipt = await repository.decide(credentials, decision, cancel);
+      DecisionReceipt receipt;
+      try {
+        receipt = await repository.decide(credentials, decision, cancel);
+      } on HubFailure catch (error) {
+        if (error.status != 401 || cancel.isCancelled) rethrow;
+        final renewed = await session.refreshRejected(credentials);
+        if (renewed == null || cancel.isCancelled) rethrow;
+        receipt = await repository.decide(renewed, decision, cancel);
+      }
       if (!_disposed && epoch == _epoch) _frame(receipt.card);
     } on HubFailure catch (error) {
       if (!_disposed && epoch == _epoch && _cards[id]?.state != 'pending') {
